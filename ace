@@ -19,15 +19,16 @@ $version = \Ace\Application::VERSION;
 echo "\n✨ Ace PHP MVC Framework v{$version} - CLI Command Runner\n";
 echo "=========================================================\n";
 
-// Boot up basic app variables
-$appConfig = require_once $rootDir . '/config/app.php';
-$dbConfig = require_once $rootDir . '/config/database.php';
-$config = array_merge($appConfig, ['db' => $dbConfig]);
+// Boot up basic app variables (load .env before config is resolved)
+\Ace\Config::loadEnv($rootDir . '/.env');
+$config = \Ace\Config::load($rootDir);
 
 $app = null;
+$bootError = null;
 try {
     $app = new Application($rootDir, $config);
 } catch (\Throwable $e) {
+    $bootError = $e;
     if (in_array($command, ['migrate', 'migrate:rollback', 'migrate:status', 'db:seed', 'make:apikey', 'apikey:list', 'apikey:revoke'])) {
         echo "❌ Database Error: " . $e->getMessage() . "\n\n";
         exit(1);
@@ -514,6 +515,46 @@ switch ($command) {
         }
         break;
 
+    case 'config:cache':
+        try {
+            $file = \Ace\Config::cache($rootDir);
+            echo "✅ Configuration cached at " . str_replace($rootDir . '/', '', $file) . "\n\n";
+        } catch (\Throwable $e) {
+            echo "❌ " . $e->getMessage() . "\n\n";
+            exit(1);
+        }
+        break;
+
+    case 'config:clear':
+        \Ace\Config::clear($rootDir);
+        echo "✅ Configuration cache cleared.\n\n";
+        break;
+
+    case 'cache:clear':
+        \Ace\Cache::flush();
+        echo "✅ Application cache cleared.\n\n";
+        break;
+
+    case 'health':
+        $checks = \Ace\HealthCheck::run($app, $rootDir, $bootError);
+        echo "🩺 Running framework health checks...\n";
+        echo "-----------------------------------------\n";
+        foreach ($checks as $check) {
+            printf(
+                "  %s %-18s %s\n",
+                $check['ok'] ? '✅' : '❌',
+                $check['name'],
+                $check['detail']
+            );
+        }
+        echo "-----------------------------------------\n";
+        $healthy = \Ace\HealthCheck::ok($checks);
+        echo $healthy ? "✅ All checks passed.\n\n" : "❌ One or more checks failed.\n\n";
+        if (!$healthy) {
+            exit(1);
+        }
+        break;
+
     case 'serve':
         $host = '127.0.0.1';
         $port = 8000;
@@ -828,6 +869,10 @@ switch ($command) {
         echo "  make:listener <Name>     Generates an Event Listener class.\n";
         echo "  make:seeder <Name>       Generates a boilerplate Seeder class.\n";
         echo "  view:clear               Wipes all cached, compiled view templates.\n";
+        echo "  config:cache             Caches resolved configuration for production.\n";
+        echo "  config:clear             Removes the cached configuration file.\n";
+        echo "  cache:clear              Flushes application cache entries.\n";
+        echo "  health                   Runs environment, storage, and database health checks.\n";
         echo "  version, -V              Displays the framework version.\n";
         echo "  help                     Shows this help manual.\n\n";
         break;

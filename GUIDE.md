@@ -35,6 +35,8 @@
 22. [Interactive Console (Tinker)](#22-interactive-console-tinker)
 23. [Multi-Template Presentation Layer](#23-multi-template-presentation-layer)
 24. [API Idempotency & Mutation Deduplication](#24-api-idempotency--mutation-deduplication)
+25. [Multi-Gateway Payments & Webhook Idempotency](#25-multi-gateway-payments--webhook-idempotency)
+26. [Enterprise Operations, Querying & Caching](#26-enterprise-operations-querying--caching)
 
 ---
 
@@ -94,7 +96,7 @@ project-root/
 │   └── index.php               # Single entry point (front controller)
 ├── routes/
 │   ├── web.php                 # Web routes (HTML views)
-│   └── api.php                 # API routes (/api prefix, CORS, API key auth)
+│  └── api.php                 # API routes (/api prefix, CORS, API key auth by default)
 ├── src/                        # Core Ace Framework source (DO NOT MODIFY)
 ├── storage/                    # Logs, compiled views cache
 ├── tests/                      # PHPUnit test suites
@@ -192,12 +194,24 @@ $router->get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard')
     ->middleware([AuthMiddleware::class]);
 
-// Route groups with shared middleware
-$router->group(['middleware' => [AuthMiddleware::class]], function ($router) {
+// Route groups with shared prefix and middleware
+$router->group('/account', function ($router) {
     $router->get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     $router->put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-});
+}, [AuthMiddleware::class]);
+
+// Parameter constraints (inline or fluent)
+$router->get('/users/{id:\d+}', [UserController::class, 'show'])->name('users.show');
+$router->get('/posts/{slug}', [PostController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('posts.show');
 ```
+
+**Router behavior:**
+- Static routes use a direct hash lookup; dynamic routes are indexed by literal prefix before regex matching, keeping dispatch fast as route count grows.
+- Inline constraints (`{id:\d+}`) and `->where('param', 'regex')` restrict parameter matching; optional parameters (`{slug?}`) are also supported with constraints.
+- `HEAD` requests automatically fall back to the matching `GET` route when no explicit `HEAD` route exists.
+- Method mismatches return `405` with an `Allow` header; unmatched paths return `404`.
 
 **URL Generation in Views:**
 ```php
@@ -423,10 +437,11 @@ public function store(Request $request): void
 |------|--------|-------------|
 | `required` | `'required'` | Field must not be empty |
 | `email` | `'email'` | Must be valid email |
-| `min` | `'min:3'` | Minimum length (string) or value (numeric) |
-| `max` | `'max:255'` | Maximum length or value |
-| `numeric` | `'numeric'` | Must be a number |
-| `integer` | `'integer'` | Must be an integer |
+| `min` | `'min:3'` | Minimum length (string) or value (numeric; precision-safe) |
+| `max` | `'max:255'` | Maximum length or value (numeric; precision-safe) |
+| `numeric` | `'numeric'` | Must be a number (int, finite float, or numeric string; rejects booleans/arrays) |
+| `integer` | `'integer'` | Must be an integer (int or signed digit string; rejects floats/booleans) |
+| `decimal` | `'decimal'`, `'decimal:2'`, `'decimal:1,2'` | Must be a decimal number with optional exact or min/max decimal places |
 | `boolean` | `'boolean'` | Must be true/false/0/1 |
 | `url` | `'url'` | Must be valid URL |
 | `date` | `'date'` | Must be parsable date |
@@ -817,19 +832,50 @@ $this->back(302, ['error' => 'Something went wrong.']);
 
 ### API/JSON Response
 ```php
-// Generic JSON
+// Generic JSON (accepts arrays, models, paginators, JsonSerializable)
 $this->json(['users' => $data], 200);
 
-// Standardized success
+// Standardized success: { success, status, message, data }
 $this->success('User created', ['id' => $user->id], 201);
 
-// Standardized error
+// Standardized error: { success, status, message, code, errors }
 $this->error('Validation failed', 422, $errors);
 
-// Using JsonResource for API transformation
+// Validation failures on AJAX / API requests return 422 JSON automatically
+$validated = $this->validate([
+    'email' => 'required|email',
+    'name'  => 'required|max:255',
+]);
+
+// Using JsonResource for API transformation (models, collections, paginators)
 return (new UserResource($user))->toResponse($request);
 return UserResource::collectionResponse($users);
+
+// Paginator responses include data + meta + links
+$users = User::query()->paginate(15);
+return JsonResource::collectionResponse($users);
 ```
+
+Every API/JSON error (including 404/405/429/validation errors) uses the same JSON envelope:
+`{ success: false, status: "error", message, code, errors?, errorId?, request_id? }`.
+
+### Search, Filter, Sort & Pagination (`QueryFilter`)
+```php
+use Ace\QueryFilter;
+
+// GET /api/users?search=jane&filter[status]=active&filter[created_at][gte]=2026-01-01&sort=-created_at,name&per_page=25&page=2
+$filter = QueryFilter::for($request)
+    ->filters(['status', 'created_at'])        // whitelist (required for safety)
+    ->searchable(['name', 'email'])            // ?search= or ?q=
+    ->sortable(['name', 'created_at'])         // ?sort=name,-created_at
+    ->defaultSort('-created_at')
+    ->perPage(15, 100);                        // default, max
+
+$users = $filter->apply(User::query())->paginate();
+```
+
+Supported filter operators: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like`, `in`, `not_in`, `null`, `not_null`.
+Unknown/disallowed filter or sort keys return `422` validation errors.
 
 ---
 
@@ -864,7 +910,8 @@ class AdminMiddleware extends Middleware
 - `GuestMiddleware` — Redirects authenticated users away
 - `CsrfMiddleware` — Validates CSRF tokens (automatically bypassed for `/api/*` routes)
 - `CorsMiddleware` — Handles CORS headers and OPTIONS preflights for frontend clients
-- `ApiKeyMiddleware` — Validates API keys from `Authorization: Bearer` or `X-Api-Key` headers
+- `ApiKeyMiddleware` — Validates API keys from `Authorization: Bearer` or `X-Api-Key` headers (applied to all `/api` routes by default)
+- `ApiPermissionMiddleware` — Enforces a permission on an API route: `->middleware(new \Ace\Middlewares\ApiPermissionMiddleware('users:read'))`
 - `RateLimitMiddleware` — Throttles requests
 - `SecurityHeadersMiddleware` — Sets security HTTP headers
 
@@ -952,6 +999,10 @@ php ace migrate:status       # Show migration status
 | `php ace migrate:status` | Show migration status |
 | `php ace db:seed` | Run database seeders |
 | `php ace view:clear` | Clear compiled view cache |
+| `php ace config:cache` | Cache resolved configuration for production |
+| `php ace config:clear` | Remove cached configuration |
+| `php ace cache:clear` | Flush application cache entries |
+| `php ace health` | Run environment, storage, and database health checks |
 | `php ace down` | Enable maintenance mode |
 | `php ace up` | Disable maintenance mode |
 
@@ -1066,7 +1117,7 @@ routes/api.php  (auto-prefixed with /api)
   │
   ├── CorsMiddleware          (Handles Access-Control headers & OPTIONS preflight)
   ├── ApiKeyMiddleware        (Authenticates API key from database, checks expiry/status)
-  │                           (Bypasses CSRF verification automatically for /api/*)
+  │                           (Applied by default to /api/*; opt out with ->public())
   ▼
 Controller (orchestrates request)
   │
@@ -1104,8 +1155,9 @@ php ace apikey:revoke a1b2c3d4
 All routes in `routes/api.php` are automatically:
 - Prefixed with `/api`
 - Protected with CORS headers
+- Protected with API key authentication (`ApiKeyMiddleware`) — opt out per route with `->public()`
 - CSRF-exempt
-- Stateless (no sessions)
+- Stateless (no session is started)
 
 ```php
 <?php
@@ -1115,26 +1167,27 @@ All routes in `routes/api.php` are automatically:
 use App\Controllers\Api\EventController;
 use App\Controllers\Api\TicketController;
 
-// Public health check (unauthenticated)
-$router->get('/health', fn() => json_encode(['status' => 'ok', 'time' => date('Y-m-d H:i:s')]));
+// Public health check (explicit opt-out from API key auth)
+$router->get('/health', fn() => ['success' => true, 'status' => 'ok'])->public();
 
-// Authenticated API group (protected by ApiKeyMiddleware)
-$router->group('', function($router) {
-    // Events endpoints: /api/events
-    $router->get('/events', [EventController::class, 'index']);
-    $router->get('/events/{id}', [EventController::class, 'show']);
-    $router->post('/events', [EventController::class, 'store']);
-    $router->put('/events/{id}', [EventController::class, 'update']);
-    $router->delete('/events/{id}', [EventController::class, 'destroy']);
+// Authenticated API routes (already protected by ApiKeyMiddleware globally)
+$router->get('/events', [EventController::class, 'index']);
+$router->get('/events/{id}', [EventController::class, 'show']);
+$router->post('/events', [EventController::class, 'store']);
+$router->put('/events/{id}', [EventController::class, 'update']);
+$router->delete('/events/{id}', [EventController::class, 'destroy']);
 
-    // Tickets endpoints: /api/tickets
-    $router->post('/tickets/book', [TicketController::class, 'book']);
-}, [\Ace\Middlewares\ApiKeyMiddleware::class]);
+// Require an API key permission on specific routes
+$router->post('/tickets/book', [TicketController::class, 'book'])
+    ->middleware(new \Ace\Middlewares\ApiPermissionMiddleware('tickets:create'));
+
+// Conventional resource routes (index/store/show/update/destroy)
+$router->apiResource('/events', EventController::class);
 
 // Versioned API group: /api/v1/*
 $router->group('/v1', function($router) {
     $router->get('/events', [EventController::class, 'index']);
-}, [\Ace\Middlewares\ApiKeyMiddleware::class]);
+});
 ```
 
 ### 3. Connecting Frontend Frameworks
@@ -1879,4 +1932,122 @@ $result = payment('momo')->initialize('user@app.com', 500, url('/callback'));
 | Stripe       | `Stripe-Signature`           | HMAC-SHA256   |
 | NOWPayments  | `x-nowpayments-sig`          | HMAC-SHA512   |
 | Coinbase     | `X-CC-Webhook-Signature`     | HMAC-SHA256   |
+
+---
+
+## 26. Enterprise Operations, Querying & Caching
+
+### Advanced QueryBuilder
+
+```php
+// Reporting: grouping, aggregates, and HAVING
+$rows = Order::query()
+    ->selectRaw('customer_id, SUM(total) AS revenue')
+    ->where('status', 'paid')
+    ->groupBy('customer_id')
+    ->havingRaw('SUM(total) > :minimum', ['minimum' => 1000])
+    ->orderBy('revenue', 'DESC')
+    ->get();
+
+$total = Order::query()->where('status', 'paid')->sum('total');
+$avg = Order::query()->avg('total');
+$ids = Order::query()->orderBy('id')->pluck('id');
+$names = User::query()->pluck('name', 'id');
+
+// Atomic counter updates
+Order::query()->where('id', 42)->increment('retry_count');
+Account::query()->where('id', 7)->decrement('credits', 5, ['updated_at' => date('Y-m-d H:i:s')]);
+
+// Explicit row locking (ignored automatically on SQLite)
+$account = Account::query()->where('id', 7)->lockForUpdate()->first();
+```
+
+- `selectRaw()`, `groupByRaw()`, `havingRaw()` accept named bindings.
+- `lockForUpdate()` and `lockShared()` emit `FOR UPDATE` / `FOR SHARE` or
+  `LOCK IN SHARE MODE` based on the active driver (`pgsql` vs MySQL/MariaDB).
+- Parameter binding now preserves integer, boolean, and null types.
+
+### Application Cache
+
+```php
+use Ace\Cache;
+
+Cache::put('settings.currencies', $data, 3600);
+$value = Cache::get('settings.currencies', []);
+$value = Cache::remember('reports.monthly', 300, fn() => buildReport());
+Cache::increment('rate.hits', 1, 60);
+Cache::forget('settings.currencies');
+```
+
+Files are stored in `storage/cache` with atomic writes and TTL support.
+
+### Configuration Auto-Loading & Feature Toggles
+
+Every PHP file under `config/` is loaded automatically by `Ace\Config::load()`
+(`config/foo.php` becomes `config('foo.*')`; `config/database.php` maps to
+`config('db.*')`; `config/events.php` remains reserved for event listeners).
+Settings in `.env` override defaults, and feature toggles can be disabled from
+`config/security.php`, `config/logging.php`, `config/cache.php`, or `.env`:
+
+```env
+REQUEST_ID_ENABLED=true
+LOG_ENABLED=true
+LOG_FORMAT=text          # text | json
+LOG_LEVEL=debug          # debug|info|warning|error|critical
+LOG_FILE=storage/logs/app.log
+CACHE_PATH=storage/cache
+
+FIREWALL_ENABLED=true
+FIREWALL_MODE=block      # block | monitor
+SECURITY_HEADERS_ENABLED=true
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_LIMIT=60
+RATE_LIMIT_WINDOW=60
+CORS_ENABLED=true
+CSRF_ENABLED=true
+MAINTENANCE_CHECK_ENABLED=true
+```
+
+All features work by default; set any toggle to `false` to disable it. The
+`Application` boot process automatically configures `Logger`, `Cache`,
+`Firewall`, rate limiting, and request IDs from these config values.
+
+### Structured Logs & Request Correlation
+
+- Every `Application` instance generates/accepts `X-Request-Id` and echoes it
+  back on the response (unless `REQUEST_ID_ENABLED=false`). Use `request_id()`
+  in controllers/views.
+- `Logger` is wired to `config/logging.php` automatically: set `LOG_FORMAT=json`
+  for newline-delimited JSON logs, `LOG_LEVEL` for minimum severity, or
+  `LOG_ENABLED=false` to disable file logging.
+- `Logger::info($message, $context)`, `warning`, `error`, `debug`, and
+  `exception` include the request ID automatically.
+- 5xx exceptions handled by the framework are logged automatically through
+  `Logger::exception()`.
+
+### Health Checks and Config Cache
+
+```bash
+php ace health         # checks PHP/extensions, storage dirs, database connection
+php ace config:cache   # caches resolved config to storage/framework/config.php
+php ace config:clear   # removes cached config
+php ace cache:clear    # flushes application cache entries
+```
+
+`public/index.php` and the CLI use `Ace\Config::load()`, which automatically
+prefers the cached config when present. Clear and rebuild after deploying new
+environment values.
+
+### Production Checklist
+
+- Deploy behind nginx + PHP-FPM or FrankenPHP/RoadRunner; never use `php -S`.
+- Enable OPcache (and preload where supported); build with
+  `composer install --no-dev --optimize-autoloader --classmap-authoritative`.
+- Run `php ace config:cache` and `php ace view:clear` after deploy.
+- Run `php ace health` as a deploy smoke check and expose `/health` using
+  `Ace\HealthCheck::run()`.
+- Do not auto-run migrations in production; run `php ace migrate` in the deploy
+  pipeline. Set `APP_AUTO_MIGRATE=false` to force-disable web auto-migrations.
+- Ship logs to a central collector (JSON format is ready for this).
+- Keep backups and test restores; use HTTPS and secure cookies.
 

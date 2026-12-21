@@ -6,9 +6,12 @@
  * All routes defined here are automatically:
  *   - Prefixed with /api
  *   - Protected by CORS middleware
- *   - Protected by API key authentication middleware
+ *   - Protected by API key authentication middleware (opt out per route with ->public())
  *   - Free from CSRF verification
- *   - Stateless (no session)
+ *   - Stateless (no session started)
+ *
+ * Example public route:
+ *   $router->get('/health', fn() => ['status' => 'ok'])->public();
  *
  * Usage:
  *   $router->get('/users', [App\Controllers\Api\UserController::class, 'index']);
@@ -23,13 +26,14 @@
 
 /** @var \Ace\Router $router */
 
-// Health check endpoint (no authentication required — defined outside the api group middleware)
+// Health check endpoint (public — explicitly opts out of API key authentication)
 // Access: GET /api/health
 $router->get('/health', function() {
-    return json_encode([
+    return [
+        'success' => true,
         'status'  => 'ok',
         'message' => 'API is running',
         'time'    => date('Y-m-d H:i:s'),
-        'version' => '1.0.0',
-    ]);
-});
+        'version' => \Ace\Application::VERSION,
+    ];
+})->public();
