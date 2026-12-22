@@ -15,13 +15,13 @@ $rootDir = __DIR__;
 $args = $argv;
 $command = $args[1] ?? 'help';
 
+$version = \Ace\Application::VERSION;
+echo "\n✨ Ace PHP MVC Framework v{$version} - CLI Command Runner\n";
+echo "=========================================================\n";
+
 // Boot up basic app variables (load .env before config is resolved)
 \Ace\Config::loadEnv($rootDir . '/.env');
 $config = \Ace\Config::load($rootDir);
-
-$version = (string) ($config['version'] ?? \Ace\Application::VERSION);
-echo "\n✨ Ace PHP MVC Framework v{$version} - CLI Command Runner\n";
-echo "=========================================================\n";
 
 $app = null;
 $bootError = null;
@@ -1083,6 +1083,64 @@ PHP;
         }
         break;
 
+    case 'route:list':
+    case 'routes':
+        if (!$app instanceof \Ace\Application) {
+            echo "Error: Application failed to boot. Fix the boot error above, then retry.\n\n";
+            exit(1);
+        }
+
+        try {
+            $router = $app->router;
+
+            $webRoutesFile = $rootDir . '/routes/web.php';
+            if (file_exists($webRoutesFile)) {
+                require $webRoutesFile;
+            }
+
+            $apiRoutesFile = $rootDir . '/routes/api.php';
+            if (file_exists($apiRoutesFile)) {
+                $router->group('/api', function ($router) use ($apiRoutesFile) {
+                    require $apiRoutesFile;
+                }, [
+                    \Ace\Middlewares\CorsMiddleware::class,
+                    \Ace\Middlewares\ApiKeyMiddleware::class,
+                ]);
+            }
+
+            $methodFilter = null;
+            $pathFilter = null;
+            $asJson = false;
+            foreach (array_slice($args, 2) as $arg) {
+                if (str_starts_with($arg, '--method=')) {
+                    $methodFilter = substr($arg, strlen('--method='));
+                } elseif (str_starts_with($arg, '--path=')) {
+                    $pathFilter = substr($arg, strlen('--path='));
+                } elseif ($arg === '--json') {
+                    $asJson = true;
+                }
+            }
+
+            $allRoutes = $router->getRoutes();
+            $routes = \Ace\RouteList::filter($allRoutes, $methodFilter, $pathFilter);
+
+            if ($asJson) {
+                echo \Ace\RouteList::toJson($routes) . "\n\n";
+                break;
+            }
+
+            $summary = count($routes) === count($allRoutes)
+                ? 'Routes (' . count($routes) . ')'
+                : 'Routes (' . count($routes) . ' of ' . count($allRoutes) . ')';
+            echo $summary . "\n";
+            echo str_repeat('=', strlen($summary)) . "\n\n";
+            echo \Ace\RouteList::render($routes) . "\n";
+        } catch (\Throwable $e) {
+            echo "Error loading routes: " . $e->getMessage() . "\n\n";
+            exit(1);
+        }
+        break;
+
     case 'tinker':
         $shell = new \Ace\ConsoleShell($app);
         $shell->start();
@@ -1093,6 +1151,8 @@ PHP;
     default:
         echo "Available Commands:\n";
         echo "  serve                    Starts the local development server (like artisan serve).\n";
+        echo "  route:list [--method=X] [--path=X] Lists all registered routes (GET includes HEAD).\n";
+
         echo "  test                     Runs the PHPUnit test suite.\n";
         echo "  tinker                   Starts the interactive PHP REPL console.\n";
         echo "  down [--secret=token]    Puts application into maintenance mode.\n";
@@ -1140,7 +1200,7 @@ PHP;
     case '-v':
     case '-V':
     case '--version':
-        echo "Ace PHP MVC Framework version " . $version . "\n\n";
+        echo "Ace PHP MVC Framework version " . \Ace\Application::VERSION . "\n\n";
         break;
 }
 

@@ -39,6 +39,7 @@
 26. [Enterprise Operations, Querying & Caching](#26-enterprise-operations-querying--caching)
 27. [Authorization: Policies & Gate](#27-authorization-policies--gate)
 28. [Schema & Model-Driven Databases](#28-schema--model-driven-databases)
+29. [Debug Dump UI & Error Pages](#29-debug-dump-ui--error-pages)
 
 ---
 
@@ -100,7 +101,7 @@ project-root/
 ├── routes/
 │   ├── web.php                 # Web routes (HTML views)
 │  └── api.php                 # API routes (/api prefix, CORS, API key auth by default)
-├── vendor/                     # Composer dependencies (includes acex/core)
+├── src/                        # Core Ace Framework source (DO NOT MODIFY)
 ├── storage/                    # Logs, compiled views cache
 ├── tests/                      # PHPUnit test suites
 │   ├── Feature/                # Integration/feature tests
@@ -108,7 +109,7 @@ project-root/
 ├── views/                      # Blade-like view templates
 │   ├── layouts/                # Layout templates (main.php, admin.php, etc.)
 │   ├── components/             # Reusable component partials
-│   ├── errors/                 # Error pages (403.php, 404.php, 500.php, 503.php)
+│   ├── errors/                 # Error pages (404.php, 500.php, 503.php)
 │   └── [feature]/              # Feature-specific views (users/, products/, etc.)
 ├── .env                        # Environment variables (never commit)
 ├── .env.example                # Environment template
@@ -119,7 +120,7 @@ project-root/
 
 **PSR-4 Autoloading Namespaces:**
 - `App\` → `app/` (Controllers, Models, Services, Repositories, Requests, etc.)
-- `Ace\` → `vendor/acex/core/src/` (Core framework via `acex/core` — do not modify)
+- `Ace\` → `src/` (Core framework — do not modify)
 
 ---
 
@@ -170,7 +171,7 @@ project-root/
 | **Service** | `app/Services/` | Business logic, workflows, calculations | Direct DB queries, rendering |
 | **Repository** | `app/Repositories/` | Data access, queries, CRUD | Business logic, validation |
 | **Model** | `app/Models/` | Table mapping, relationships, rules, optional schema (`defineSchema`) | Business logic, rendering |
-| **Schema** | `Ace\Schema`, `Ace\Schema\Blueprint`, `Ace\Schema\SchemaManager` | Cross-platform table creation, introspection, diff/check, safe sync | Business logic, authorization |
+| **Schema** | `src/Schema/` + `Ace\Schema` | Cross-platform table creation, introspection, diff/check, safe sync | Business logic, authorization |
 | **View** | `views/` | HTML rendering, template directives | Logic, DB queries, data mutation |
 
 ---
@@ -216,6 +217,8 @@ $router->get('/posts/{slug}', [PostController::class, 'show'])
 - Static routes use a direct hash lookup; dynamic routes are indexed by literal prefix before regex matching, keeping dispatch fast as route count grows.
 - Inline constraints (`{id:\d+}`) and `->where('param', 'regex')` restrict parameter matching; optional parameters (`{slug?}`) are also supported with constraints.
 - `HEAD` requests automatically fall back to the matching `GET` route when no explicit `HEAD` route exists.
+- Register an explicit `HEAD` route with `$router->head('/health', $callback)` (takes precedence over the GET fallback).
+- `php ace route:list` lists all registered routes; GET routes display `GET|HEAD` when using the implicit HEAD fallback. Filter with `--method=HEAD`, `--path=/api`, or output JSON with `--json`.
 - Method mismatches return `405` with an `Allow` header; unmatched paths return `404`.
 
 **URL Generation in Views:**
@@ -742,6 +745,7 @@ Ace requires **no Node.js, npm, or build step** for frontend styling:
   - `tailwind` / `tailwindcss` → renders `<script src="https://cdn.tailwindcss.com"></script>`.
   - `bootstrap` / `bootstrap5` → renders the Bootstrap 5 CSS `<link>` and JS bundle `<script>`.
   - `none` (or any unknown/empty value) → renders nothing; no framework CSS or JS tags are output.
+- **CSP Ready**: The default `SecurityHeadersMiddleware` policy allows `https://cdn.tailwindcss.com` in `script-src` and the Bootstrap CDNs (`cdn.jsdelivr.net`, `maxcdn.bootstrapcdn.com`), so `@css`/`@tailwind`/`@bootstrap` work without extra CSP config. Set `CSP_POLICY` or `config/security.php` → `csp.policy` to override.
 - **Automatic Pagination Sync**: When `@tailwind` or `@bootstrap` is used, `@paginate` automatically switches to match that framework's design!
 - **Generate Layouts**: `php ace make:layout admin --framework=tailwind`
 
@@ -994,6 +998,7 @@ php ace migrate:status       # Show migration status
 |---------|-------------|
 | `php ace serve` | Start development server |
 | `php ace test` | Run PHPUnit test suite |
+| `php ace route:list [--method=X] [--path=X] [--json]` | List registered routes (GET routes include implicit HEAD) |
 | `php ace make:controller <Name>` | Generate Controller |
 | `php ace make:model <Name>` | Generate Model |
 | `php ace make:service <Name>` | Generate Service |
@@ -1332,7 +1337,7 @@ Configure allowed origins for local development and production frontends in `.en
 ```env
 # Allow local React, Next.js, and Nuxt development ports:
 CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost:8080
-CORS_ALLOWED_METHODS=GET,POST,PUT,PATCH,DELETE,OPTIONS
+CORS_ALLOWED_METHODS=GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS
 CORS_ALLOWED_HEADERS=Content-Type,Authorization,X-Api-Key,X-Requested-With,Accept
 CORS_MAX_AGE=86400
 CORS_ALLOW_CREDENTIALS=false
@@ -2605,3 +2610,68 @@ php ace schema:sync --model=Post [--drop-extra]
   existing table is rejected during sync with a clear error — give it a default
   or make it nullable. Primary/auto-increment columns cannot be added to an
   existing SQLite table via sync.
+
+
+## 29. Debug Dump UI & Error Pages
+
+Ace includes a self-contained debug and error interface under `Ace\Ui` — no npm,
+CDN, or build step required. Everything is scoped under `.ace-ui` so inline
+dump output never leaks styles into application pages.
+
+### 1. `dd()` and `dump()`
+
+- `dd($var, ...)` — renders the rich debug page (web) or ANSI output (CLI) and halts with exit code 1.
+- `dump($var, ...)` — renders an inline debug card (web) or ANSI output (CLI) without halting.
+- Caller file, line, enclosing function, request context, memory usage, and environment are captured automatically.
+- Values render as a safe collapsible tree: strings, numbers, booleans, arrays, objects, enums, dates, closures, and resources.
+- Object properties show visibility badges (`protected` / `private`); cycles are detected and marked `(recursion detected)`.
+- Large values are bounded by `DumpFormatter::MAX_DEPTH`, `MAX_CHILDREN`, and `MAX_STRING_PREVIEW`, with a `Show all` toggle for long strings.
+- Toolbar actions: live filter (`/` or `Ctrl/Cmd+K`), Expand all, Collapse all, Copy all, and per-variable Copy.
+- All output is HTML-escaped (XSS-safe). In CLI, output uses ANSI colors and is not HTML-escaped.
+- When debug mode is disabled, the page/terminal shows a warning to remove `dd()`/`dump()` calls before deploying.
+
+```php
+$user = User::find(42);
+dd($user, ['request' => $request->all()]); // halts
+dump($user);                                // continues
+```
+
+### 2. Error Pages
+
+`views/errors/403.php`, `404.php`, `500.php`, and `503.php` share the same UI kit:
+
+```php
+<?= \Ace\Ui\Assets::errorStyles() ?>   <!-- scoped CSS -->
+<?= \Ace\Ui\Mascot::render('locked', 150, 'That area is locked to me.') ?>
+<?= \Ace\Ui\Assets::scripts() ?>       <!-- pointer tracking, blink, copy -->
+```
+
+- `403` uses the `locked` mood (`amber` accent); `404` uses `sad` (`emerald`);
+  `500` uses `error` (`rose`); `503` uses `sleep` (`amber`).
+- Shared `.ace-error-card` layout is responsive, keyboard accessible, and honors
+  `prefers-reduced-motion`.
+- `500` shows an incident reference in production, and adds exception details,
+  sanitized stack trace, copy button, and deployment hints in debug mode.
+- Styles are inline (no external fonts/assets) so error pages work even when the
+  frontend build, CDN, or database is unavailable.
+
+### 3. Mascot ("Spark")
+
+```php
+\Ace\Ui\Mascot::render(string $mood = 'neutral', int $size = 140, ?string $bubble = null);
+```
+
+Moods: `neutral`, `happy`, `curious`, `debug`, `sad`, `error`, `locked`, `sleep`.
+The SVG mascot tracks the pointer with its eyes and body (CSS variables `--mx`
+and `--my`), blinks at random intervals, floats, reacts to clicks with a "boop"
+and a speech bubble, and stops motion when the user prefers reduced motion.
+Set the page accent with `<body class="ace-ui ace-error-page" data-accent="amber">`.
+
+### 4. UI Classes
+
+| Class | Responsibility |
+|-------|----------------|
+| `Ace\Ui\Mascot` | Renders the interactive SVG mascot in any mood with an optional bubble |
+| `Ace\Ui\DumpFormatter` | Converts values to safe HTML trees and ANSI terminal output |
+| `Ace\Ui\DebugPage` | Full-page / inline `dd()` and `dump()` renderer, caller metadata, CLI dump |
+| `Ace\Ui\Assets` | Scoped CSS and interaction JS for error pages, debug pages, and mascots |

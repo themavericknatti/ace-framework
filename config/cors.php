@@ -31,7 +31,7 @@ return [
     | Allowed HTTP Methods
     |--------------------------------------------------------------------------
     */
-    'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    'allowed_methods' => ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     /*
     |--------------------------------------------------------------------------
