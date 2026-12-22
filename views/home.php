@@ -938,7 +938,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 20V9"/></svg>
                         </div>
                         <h3>Blade-like templates</h3>
-                        <p>Layouts, sections, components, <code>@vite</code>, form directives, view caching and multi-template support in <code>views/</code>.</p>
+                        <p>Layouts, sections, components with <code>@@props</code>, <code>@@push</code>/<code>@@stack</code> stacks, <code>$loop</code> metadata, <code>@@class</code>, <code>@@json</code> and a <code>php ace view:lint</code> checker.</p>
                     </article>
 
                     <article class="ace-feature">
@@ -1129,6 +1129,14 @@ php ace schema:sync</pre>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace schema:sync</code>
                         <span class="ace-cli-desc">Create missing tables, columns and indexes</span>
+                    </div>
+                    <div class="ace-cli-item">
+                        <code class="ace-cli-cmd">php ace route:list</code>
+                        <span class="ace-cli-desc">List registered routes, including implicit HEAD support</span>
+                    </div>
+                    <div class="ace-cli-item">
+                        <code class="ace-cli-cmd">php ace view:lint</code>
+                        <span class="ace-cli-desc">Lint view templates for unbalanced directives</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace queue:work</code>

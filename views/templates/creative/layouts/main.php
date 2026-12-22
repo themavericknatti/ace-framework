@@ -6,6 +6,7 @@
     <title>@yield('title', 'Ace - Creative Template')</title>
     @css
     @yield('style')
+    @stack('styles')
 </head>
 <body class="template-creative">
     <header class="template-header p-4 border-b">
@@ -18,6 +19,7 @@
         @yield('content')
     </main>
     @toasts
+    @stack('scripts')
     @yield('script')
 </body>
 </html>

@@ -640,6 +640,93 @@ PHP;
         }
         break;
 
+    case 'view:lint':
+        $paths = [];
+        $asJson = false;
+        foreach (array_slice($args, 2) as $arg) {
+            if ($arg === '--json') {
+                $asJson = true;
+            } else {
+                $paths[] = $arg;
+            }
+        }
+        if (empty($paths)) {
+            $paths[] = $rootDir . '/views';
+        }
+
+        $files = [];
+        foreach ($paths as $target) {
+            if (is_file($target)) {
+                $files[] = $target;
+                continue;
+            }
+            if (!is_dir($target)) {
+                echo "Error: Path not found: {$target}\n\n";
+                exit(1);
+            }
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($target, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $fileInfo) {
+                if ($fileInfo->isFile() && strtolower($fileInfo->getExtension()) === 'php') {
+                    $files[] = $fileInfo->getPathname();
+                }
+            }
+        }
+        sort($files);
+
+        $rootNormalized = rtrim(str_replace('\\', '/', $rootDir), '/') . '/';
+        $results = [];
+        $errorCount = 0;
+        $warningCount = 0;
+
+        foreach ($files as $file) {
+            $issues = \Ace\ViewLinter::lintFile($file);
+            if (empty($issues)) {
+                continue;
+            }
+            $relative = str_replace('\\', '/', $file);
+            if (str_starts_with($relative, $rootNormalized)) {
+                $relative = substr($relative, strlen($rootNormalized));
+            }
+            foreach ($issues as $issue) {
+                $issue['file'] = $relative;
+                if ($issue['severity'] === 'error') {
+                    $errorCount++;
+                } else {
+                    $warningCount++;
+                }
+                $results[] = $issue;
+            }
+        }
+
+        if ($asJson) {
+            echo json_encode([
+                'files' => count($files),
+                'errors' => $errorCount,
+                'warnings' => $warningCount,
+                'issues' => $results,
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";
+            exit($errorCount > 0 ? 1 : 0);
+        }
+
+        echo "Views lint: " . count($files) . " file(s) checked\n";
+        echo str_repeat('-', 48) . "\n";
+        foreach ($results as $issue) {
+            $badge = $issue['severity'] === 'error' ? 'ERROR' : 'WARN ';
+            echo "  {$badge} {$issue['file']}:{$issue['line']}  [{$issue['directive']}] {$issue['message']}\n";
+        }
+        if (empty($results)) {
+            echo "  No issues found.\n";
+        } else {
+            echo "\n  {$errorCount} error(s), {$warningCount} warning(s).\n";
+        }
+        echo "\n";
+        if ($errorCount > 0) {
+            exit(1);
+        }
+        break;
+
     case 'config:cache':
         try {
             $file = \Ace\Config::cache($rootDir);
@@ -1188,6 +1275,7 @@ PHP;
         echo "  make:listener <Name>     Generates an Event Listener class.\n";
         echo "  make:seeder <Name>       Generates a boilerplate Seeder class.\n";
         echo "  view:clear               Wipes all cached, compiled view templates.\n";
+        echo "  view:lint [path] [--json] Lints view templates for unbalanced directives.\n";
         echo "  config:cache             Caches resolved configuration for production.\n";
         echo "  config:clear             Removes the cached configuration file.\n";
         echo "  cache:clear              Flushes application cache entries.\n";

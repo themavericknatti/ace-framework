@@ -31,6 +31,7 @@
         }
     </script>
     @yield('style')
+    @stack('styles')
 </head>
 <body class="min-h-full flex flex-col font-sans antialiased bg-slate-950 text-slate-100">
 
@@ -101,6 +102,7 @@
     <!-- Flash message toasts -->
     @toasts
 
+    @stack('scripts')
     @yield('script')
 </body>
 </html>

@@ -20,6 +20,7 @@
         }
     </style>
     @yield('style')
+    @stack('styles')
 </head>
 <body class="bg-dark text-light">
 
@@ -74,6 +75,7 @@
     <!-- Flash message toasts -->
     @toasts
 
+    @stack('scripts')
     @yield('script')
 </body>
 </html>

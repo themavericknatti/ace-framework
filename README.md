@@ -13,7 +13,7 @@ The official application starter skeleton for the **Ace PHP MVC Framework**. Ace
 - 🧱 **Model-Driven Cross-Platform Schema** — declare tables once with `defineSchema(Blueprint $table)`; compile to MySQL, SQLite, or PostgreSQL; derive casts and validation; detect drift and sync safely with `schema:check` / `schema:sync` / `schema:sql`.
 - 🗄️ **ActiveRecord ORM & Enterprise QueryBuilder** — soft deletes, savepoint transactions, relationships with eager loading, `whereHas`/`withCount`, subqueries/joins, `cursor`/`chunkById`/`lazy`, and full-table mutation protection.
 - 🛡️ **Security, Validation & API Keys** — built-in Firewall (WAF), CSRF protection, XSS sanitization, security headers, rate limiting, `FormRequest` validation, and API key authentication.
-- 🎨 **Blade-like Templates** — layouts, components, `@vite`, `@checked`/`@selected`/`@disabled`, `@can` directives, view caching, and multi-template support.
+- 🎨 **Blade-like Views** — a fast compiler with `@extends`/`@section`/`@yield`, components + `@props` + slots, `@push`/`@stack`/`@once`, `$loop` metadata, `@class`/`@style`/`@json`, `@forelse`/`@switch`/`@php`, `@vite`, validation and authorization directives, `view:lint`, versioned caching, and a VS Code extension.
 - 📦 **Queues, Payments, Idempotency & Cache** — background jobs, multi-gateway payments with idempotent webhooks, API idempotency middleware, file cache, structured logging, and health checks.
 
 ---
@@ -130,7 +130,7 @@ ace-framework/
 │   ├── Feature/           # Feature & integration tests
 │   └── Unit/              # Unit tests
 ├── vendor/                # Composer dependencies (includes acex/core)
-├── views/                 # Presentation layer (layouts, templates, error pages 403/404/500/503)
+├── views/                 # Presentation layer (layouts, components, templates, error pages 403/404/500/503)
 ├── .env.example           # Example environment file
 ├── .gitignore             # Standard git ignore definitions
 ├── .htaccess              # Root security and rewrite rules for shared hosting
@@ -138,6 +138,46 @@ ace-framework/
 ├── composer.json          # Project Composer manifest
 └── GUIDE.md               # Comprehensive architecture & developer guide
 ```
+
+---
+
+## 🎨 Views & Templates
+
+Blade-like templates compile to plain PHP with a fast, quote-aware compiler:
+
+```html
+@extends('layouts/main')
+
+@section('content')
+    @forelse($products as $product)
+        <article class="@class(['card', 'is-new' => $product->isNew()])">
+            <h2>{{ $product->name }}</h2>
+            <span>{{ $loop->iteration }} / {{ $loop->count }}</span>
+        </article>
+    @empty
+        <p>No products yet.</p>
+    @endforelse
+@endsection
+
+@push('scripts')
+    <script>window.catalog = @json($catalog);</script>
+@endpush
+```
+
+- `@props(['type' => 'info'])` declares component defaults; `$slot` and named `@slot('header')` work inside components.
+- `@once` prevents duplicate script inclusion when partials are rendered repeatedly.
+- `View::share('key', $value)` and `View::composer('layouts/*', ...)` inject shared data.
+- `{{ $value }}` escapes strings, arrays, enums, and `Stringable` objects safely; wrap trusted HTML in `Ace\HtmlString` or `html('...')`.
+- `old()` and `@error` read both session flash bags and Model validation errors (dot notation supported).
+- `php ace view:lint [path] [--json]` checks templates for unbalanced/duplicate directives.
+- **VS Code**: build and install the bundled extension for directive highlighting and snippets:
+
+  ```bash
+  python tools/vscode-ace-blade/build_vsix.py
+  code --install-extension tools/vscode-ace-blade/ace-blade-0.1.0.vsix
+  ```
+
+See [GUIDE.md §11](GUIDE.md#11-views--templates).
 
 ---
 
@@ -222,6 +262,8 @@ The included `ace` executable provides helpful CLI commands for development:
 | `php ace schema:check [--model=X]` | Compare live database tables against model schemas |
 | `php ace schema:sync [--model=X] [--drop-extra]` | Create missing schema tables/columns/indexes (safe, non-destructive) |
 | `php ace schema:sql <Model> [--driver=mysql\|sqlite\|pgsql]` | Print CREATE SQL for a model schema |
+| `php ace route:list [--method=X] [--path=X] [--json]` | List registered routes (GET includes implicit HEAD) |
+| `php ace view:lint [path] [--json]` | Lint view templates for unbalanced directives |
 | `php ace queue:work` | Run the background queue worker process |
 | `php ace health` | Run environment, storage, and database health checks |
 | `php ace config:cache` | Cache resolved configuration for production |
