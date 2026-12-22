@@ -1,6 +1,7 @@
 # ⚡ Ace PHP MVC Framework — Skeleton Application
 
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%2B-blue.svg)](https://php.net)
+[![Framework Version](https://img.shields.io/badge/framework-v1.3.0-6366f1.svg)](https://github.com/themavericknatti/ace-framework)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Core Library](https://img.shields.io/badge/Powered%20By-acex%2Fcore-indigo.svg)](https://github.com/themavericknatti/ace)
 

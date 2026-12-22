@@ -14,7 +14,7 @@ class HomeController extends Controller
     {
         return $this->render('home', [
             'appName' => 'Ace PHP MVC Framework',
-            'version' => '1.0.0',
+            'version' => config('version', '1.3.0'),
             'phpVersion' => PHP_VERSION,
         ]);
     }

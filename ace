@@ -15,13 +15,13 @@ $rootDir = __DIR__;
 $args = $argv;
 $command = $args[1] ?? 'help';
 
-$version = \Ace\Application::VERSION;
-echo "\n✨ Ace PHP MVC Framework v{$version} - CLI Command Runner\n";
-echo "=========================================================\n";
-
 // Boot up basic app variables (load .env before config is resolved)
 \Ace\Config::loadEnv($rootDir . '/.env');
 $config = \Ace\Config::load($rootDir);
+
+$version = (string) ($config['version'] ?? \Ace\Application::VERSION);
+echo "\n✨ Ace PHP MVC Framework v{$version} - CLI Command Runner\n";
+echo "=========================================================\n";
 
 $app = null;
 $bootError = null;
@@ -1140,7 +1140,7 @@ PHP;
     case '-v':
     case '-V':
     case '--version':
-        echo "Ace PHP MVC Framework version " . \Ace\Application::VERSION . "\n\n";
+        echo "Ace PHP MVC Framework version " . $version . "\n\n";
         break;
 }
 

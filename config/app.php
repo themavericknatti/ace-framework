@@ -5,6 +5,7 @@ $isNonProduction = in_array($appEnv, ['local', 'development', 'testing'], true);
 
 return [
     'name' => $_ENV['APP_NAME'] ?? 'Ace Application',
+    'version' => $_ENV['APP_VERSION'] ?? '1.3.0',
     'env' => $appEnv,
     // Debug defaults to off in production; set APP_DEBUG=true explicitly to override.
     'debug' => isset($_ENV['APP_DEBUG'])

@@ -34,7 +34,7 @@ $router->get('/health', function() {
         'status'  => 'ok',
         'message' => 'API is running',
         'time'    => date('Y-m-d H:i:s'),
-        'version' => \Ace\Application::VERSION,
+        'version' => config('version', \Ace\Application::VERSION),
     ]);
 });
 
