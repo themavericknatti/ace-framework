@@ -35,6 +35,35 @@ try {
     }
 }
 
+if (!function_exists('ace_schema_models')) {
+    /**
+     * Discover App\Models classes that define a schema.
+     *
+     * @return string[]
+     */
+    function ace_schema_models(string $rootDir, ?string $filter = null): array
+    {
+        $models = [];
+        foreach (glob($rootDir . '/app/Models/*.php') ?: [] as $file) {
+            $short = pathinfo($file, PATHINFO_FILENAME);
+            $class = 'App\\Models\\' . $short;
+            if (!class_exists($class) || !is_subclass_of($class, \Ace\Model::class)) {
+                continue;
+            }
+            if (!$class::hasSchemaDefinition()) {
+                continue;
+            }
+            if ($filter !== null && $filter !== '') {
+                if (strcasecmp($short, $filter) !== 0 && strcasecmp($class, ltrim($filter, '\\')) !== 0) {
+                    continue;
+                }
+            }
+            $models[] = $class;
+        }
+        return $models;
+    }
+}
+
 switch ($command) {
     case 'migrate':
         echo "🏃 Running migrations...\n";
@@ -137,7 +166,7 @@ switch ($command) {
             exit(1);
         }
 
-        $template = "<?php\n\nnamespace App\Models;\n\nuse Ace\Model;\n\nclass {$name} extends Model\n{\n    public static function tableName(): string\n    {\n        return '{$tableName}';\n    }\n\n    public function primaryKey(): string\n    {\n        return 'id';\n    }\n\n    public function rules(): array\n    {\n        return [\n            // Define validation rules here\n        ];\n    }\n}\n";
+        $template = "<?php\n\nnamespace App\Models;\n\nuse Ace\Model;\nuse Ace\Schema\Blueprint;\n\nclass {$name} extends Model\n{\n    public static function tableName(): string\n    {\n        return '{$tableName}';\n    }\n\n    public function primaryKey(): string\n    {\n        return 'id';\n    }\n\n    /**\n     * Single source of truth for this table's schema.\n     * Used by php ace schema:check / schema:sync, casts and validation.\n     */\n    public static function defineSchema(Blueprint \$table): void\n    {\n        \$table->id();\n        \$table->string('name');\n        \$table->timestamps();\n    }\n\n    public function rules(): array\n    {\n        return [\n            // Extra validation rules (schema rules are applied automatically)\n        ];\n    }\n}\n";
         
         file_put_contents($filePath, $template);
         echo "✅ Created Model: app/Models/{$name}.php\n\n";
@@ -306,6 +335,102 @@ switch ($command) {
         echo "✅ Created Repository: app/Repositories/{$name}.php\n\n";
         break;
 
+    case 'make:policy':
+        $name = $args[2] ?? null;
+        if (!$name) {
+            echo "❌ Error: Please specify the policy name. e.g. php ace make:policy PostPolicy\n\n";
+            exit(1);
+        }
+
+        $name = ucfirst($name);
+        if (!str_ends_with($name, 'Policy')) {
+            $name .= 'Policy';
+        }
+
+        $baseModel = substr($name, 0, -6); // Strip 'Policy'
+
+        $policiesDir = $rootDir . '/app/Policies';
+        if (!is_dir($policiesDir)) {
+            mkdir($policiesDir, 0755, true);
+        }
+
+        $filePath = $policiesDir . "/{$name}.php";
+        if (file_exists($filePath)) {
+            echo "❌ Error: Policy '{$name}' already exists.\n\n";
+            exit(1);
+        }
+
+        $modelExists = $baseModel !== '' && file_exists($rootDir . "/app/Models/{$baseModel}.php");
+        $modelImport = $modelExists ? "use App\\Models\\{$baseModel};\n" : '';
+        $modelType = $modelExists ? $baseModel : 'Model';
+        $modelVar = $modelExists ? lcfirst($baseModel) : 'model';
+
+        $template = <<<'PHP'
+<?php
+
+namespace App\Policies;
+
+__MODEL_IMPORT__use Ace\Model;
+use Ace\Policy;
+
+class __NAME__ extends Policy
+{
+    /**
+     * Return true to bypass all checks (e.g. super-admin), false to deny all, or null to continue.
+     */
+    public function before(?Model $user, string $ability, mixed ...$arguments): ?bool
+    {
+        return null;
+    }
+
+    public function viewAny(?Model $user): bool
+    {
+        return $user !== null;
+    }
+
+    public function view(?Model $user, __MODEL_TYPE__ $__MODEL_VAR__): bool
+    {
+        return true;
+    }
+
+    public function create(?Model $user): bool
+    {
+        return $user !== null;
+    }
+
+    public function update(?Model $user, __MODEL_TYPE__ $__MODEL_VAR__): bool
+    {
+        return $user !== null
+            && ($this->isOwner($user, $__MODEL_VAR__) || $this->hasRole($user, 'admin'));
+    }
+
+    public function delete(?Model $user, __MODEL_TYPE__ $__MODEL_VAR__): bool
+    {
+        return $this->update($user, $__MODEL_VAR__);
+    }
+
+    public function restore(?Model $user, __MODEL_TYPE__ $__MODEL_VAR__): bool
+    {
+        return $this->update($user, $__MODEL_VAR__);
+    }
+
+    public function forceDelete(?Model $user, __MODEL_TYPE__ $__MODEL_VAR__): bool
+    {
+        return $this->hasRole($user, 'admin');
+    }
+}
+PHP;
+
+        $template = str_replace(
+            ['__MODEL_IMPORT__', '__NAME__', '__MODEL_TYPE__', '__MODEL_VAR__'],
+            [$modelImport, $name, $modelType, $modelVar],
+            $template
+        );
+
+        file_put_contents($filePath, $template);
+        echo "✅ Created Policy: app/Policies/{$name}.php\n\n";
+        break;
+
     case 'make:request':
         $name = $args[2] ?? null;
         if (!$name) {
@@ -329,7 +454,7 @@ switch ($command) {
             exit(1);
         }
 
-        $template = "<?php\n\nnamespace App\Requests;\n\nuse Ace\FormRequest;\n\nclass {$name} extends FormRequest\n{\n    public function authorize(): bool\n    {\n        return true;\n    }\n\n    public function rules(): array\n    {\n        return [\n            // Define validation rules (e.g. 'email' => 'required|email|max:255')\n        ];\n    }\n\n    public function messages(): array\n    {\n        return [\n            // Custom error messages (optional)\n        ];\n    }\n}\n";
+        $template = "<?php\n\nnamespace App\Requests;\n\nuse Ace\FormRequest;\n\nclass {$name} extends FormRequest\n{\n    public function authorize(): bool\n    {\n        // Example: return \$this->can('create', Post::class);\n        return true;\n    }\n\n    public function rules(): array\n    {\n        return [\n            // Define validation rules (e.g. 'email' => 'required|email|max:255')\n        ];\n    }\n\n    public function messages(): array\n    {\n        return [\n            // Custom error messages (optional)\n        ];\n    }\n}\n";
 
         file_put_contents($filePath, $template);
         echo "✅ Created FormRequest: app/Requests/{$name}.php\n\n";
@@ -528,6 +653,136 @@ switch ($command) {
     case 'config:clear':
         \Ace\Config::clear($rootDir);
         echo "✅ Configuration cache cleared.\n\n";
+        break;
+
+    case 'schema:check':
+        if (!$app || !$app->db) {
+            echo "❌ Error: Database connection unavailable.\n\n";
+            exit(1);
+        }
+        $filter = null;
+        foreach (array_slice($args, 2) as $arg) {
+            if (str_starts_with($arg, '--model=')) {
+                $filter = substr($arg, 8);
+            }
+        }
+        $models = ace_schema_models($rootDir, $filter);
+        if (empty($models)) {
+            echo "ℹ️  No models with defineSchema() found.\n\n";
+            break;
+        }
+        $failed = false;
+        foreach ($models as $modelClass) {
+            $diff = \Ace\Schema::checkModel($modelClass);
+            $short = basename(str_replace('\\', '/', $modelClass));
+            if ($diff->isEmpty()) {
+                echo "✅ {$short} ({$modelClass::tableName()}) matches schema.\n";
+            } else {
+                $failed = true;
+                echo "❌ {$short} ({$modelClass::tableName()}):\n";
+                foreach ($diff->summary() as $line) {
+                    echo "   - {$line}\n";
+                }
+            }
+        }
+        echo "\n";
+        if ($failed) {
+            echo "Run `php ace schema:sync` to create missing tables/columns/indexes.\n\n";
+            exit(1);
+        }
+        break;
+
+    case 'schema:sync':
+        if (!$app || !$app->db) {
+            echo "❌ Error: Database connection unavailable.\n\n";
+            exit(1);
+        }
+        $filter = null;
+        $dropExtra = false;
+        foreach (array_slice($args, 2) as $arg) {
+            if (str_starts_with($arg, '--model=')) {
+                $filter = substr($arg, 8);
+            } elseif ($arg === '--drop-extra') {
+                $dropExtra = true;
+            }
+        }
+        $models = ace_schema_models($rootDir, $filter);
+        if (empty($models)) {
+            echo "ℹ️  No models with defineSchema() found.\n\n";
+            break;
+        }
+        $unresolved = false;
+        foreach ($models as $modelClass) {
+            $short = basename(str_replace('\\', '/', $modelClass));
+            try {
+                $result = \Ace\Schema::syncModel($modelClass, $dropExtra);
+            } catch (\Throwable $e) {
+                echo "❌ {$short}: {$e->getMessage()}\n";
+                $unresolved = true;
+                continue;
+            }
+            $actions = [];
+            if ($result['created']) {
+                $actions[] = 'created table';
+            }
+            if (!empty($result['added_columns'])) {
+                $actions[] = 'added columns: ' . implode(', ', $result['added_columns']);
+            }
+            if (!empty($result['added_indexes'])) {
+                $actions[] = 'added indexes: ' . count($result['added_indexes']);
+            }
+            if (!empty($result['dropped_columns'])) {
+                $actions[] = 'dropped columns: ' . implode(', ', $result['dropped_columns']);
+            }
+            if (empty($actions)) {
+                echo "✅ {$short} ({$modelClass::tableName()}) already in sync.\n";
+            } else {
+                echo "🔧 {$short} ({$modelClass::tableName()}): " . implode('; ', $actions) . "\n";
+            }
+            if ($result['diff'] && !$result['diff']->isEmpty()) {
+                $unresolved = true;
+                foreach ($result['diff']->summary() as $line) {
+                    echo "   - {$line}\n";
+                }
+            }
+        }
+        echo "\n";
+        if ($unresolved) {
+            echo "⚠️  Some schema differences require manual migration (type changes, extra columns, etc.).\n\n";
+            exit(1);
+        }
+        break;
+
+    case 'schema:sql':
+        $modelArg = $args[2] ?? null;
+        if (!$modelArg) {
+            echo "❌ Error: Please specify a model name. e.g. php ace schema:sql Product\n\n";
+            exit(1);
+        }
+        $driver = null;
+        foreach (array_slice($args, 3) as $arg) {
+            if (str_starts_with($arg, '--driver=')) {
+                $driver = substr($arg, 9);
+            }
+        }
+        $models = ace_schema_models($rootDir, $modelArg);
+        if (empty($models)) {
+            $class = str_contains($modelArg, '\\') ? ltrim($modelArg, '\\') : 'App\\Models\\' . ucfirst($modelArg);
+            if (class_exists($class) && is_subclass_of($class, \Ace\Model::class) && $class::hasSchemaDefinition()) {
+                $models = [$class];
+            }
+        }
+        if (empty($models)) {
+            echo "❌ Error: Model '{$modelArg}' with defineSchema() not found.\n\n";
+            exit(1);
+        }
+        foreach ($models as $modelClass) {
+            echo "-- {$modelClass} ({$modelClass::tableName()})\n";
+            foreach (\Ace\Schema::sqlForModel($modelClass, $driver) as $sql) {
+                echo $sql . ";\n";
+            }
+            echo "\n";
+        }
         break;
 
     case 'cache:clear':
@@ -851,7 +1106,11 @@ switch ($command) {
         echo "  make:model <Name>        Generates a boilerplate Active Record Model class.\n";
         echo "  make:service <Name>      Generates a Service class for domain business logic.\n";
         echo "  make:repository <Name>   Generates a Repository class for data access abstraction.\n";
+        echo "  make:policy <Name>       Generates a Policy class for Gate authorization.\n";
         echo "  make:request <Name>      Generates a FormRequest class for validated request input.\n";
+        echo "  schema:check [--model=X] Checks live database tables against model schemas.\n";
+        echo "  schema:sync [--model=X]  Creates missing schema tables/columns/indexes.\n";
+        echo "  schema:sql <Model>       Prints CREATE SQL for a model schema (--driver=mysql|sqlite|pgsql).\n";
         echo "  make:job <Name>          Generates a Background Job class extending Ace\\Job.\n";
         echo "  make:layout <Name>       Generates a layout template (--framework=tailwind|bootstrap).\n";
         echo "  make:template <name>     Generates a new visual presentation template directory.\n";

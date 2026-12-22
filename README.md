@@ -6,6 +6,15 @@
 
 The official application starter skeleton for the **Ace PHP MVC Framework**. Ace provides a modern, fast, and structured foundation for building web applications and REST APIs in PHP 8.2+ without bloated dependencies.
 
+## ✨ Features
+
+- 🔐 **Policies & Gate Authorization** — auto-discovered model policies (`app/Policies`), `Gate::allows/authorize`, `@can`/`@cannot` view directives, `CanMiddleware` route guards, and controller/FormRequest helpers.
+- 🧱 **Model-Driven Cross-Platform Schema** — declare tables once with `defineSchema(Blueprint $table)`; compile to MySQL, SQLite, or PostgreSQL; derive casts and validation; detect drift and sync safely with `schema:check` / `schema:sync` / `schema:sql`.
+- 🗄️ **ActiveRecord ORM & Enterprise QueryBuilder** — soft deletes, savepoint transactions, relationships with eager loading, `whereHas`/`withCount`, subqueries/joins, `cursor`/`chunkById`/`lazy`, and full-table mutation protection.
+- 🛡️ **Security, Validation & API Keys** — built-in Firewall (WAF), CSRF protection, XSS sanitization, security headers, rate limiting, `FormRequest` validation, and API key authentication.
+- 🎨 **Blade-like Templates** — layouts, components, `@vite`, `@checked`/`@selected`/`@disabled`, `@can` directives, view caching, and multi-template support.
+- 📦 **Queues, Payments, Idempotency & Cache** — background jobs, multi-gateway payments with idempotent webhooks, API idempotency middleware, file cache, structured logging, and health checks.
+
 ---
 
 ## 🚀 Quick Start
@@ -60,6 +69,14 @@ Apply the initial schema:
 php ace migrate
 ```
 
+If your models declare `defineSchema(\Ace\Schema\Blueprint $table)`, you can also inspect, check, and sync the schema:
+
+```bash
+php ace schema:sql Post --driver=mysql   # Print generated CREATE TABLE SQL
+php ace schema:check                     # Compare live DB against model schemas
+php ace schema:sync                      # Create missing tables/columns/indexes
+```
+
 ### 4. Start the Development Server
 
 Launch the built-in development server:
@@ -81,6 +98,7 @@ ace-framework/
 │   ├── Jobs/              # Asynchronous / Queued background jobs
 │   ├── Middlewares/       # HTTP & Route Middlewares
 │   ├── Models/            # Active Record database models (e.g. User.php)
+│   ├── Policies/          # Authorization policies (Gate / Policy)
 │   ├── Repositories/      # Data access layer
 │   ├── Requests/          # FormRequest validation classes
 │   └── Services/          # Domain business logic layer
@@ -89,6 +107,8 @@ ace-framework/
 │   ├── cors.php           # CORS middleware settings (React, Vue, mobile apps)
 │   ├── database.php       # PDO connection & database configuration
 │   ├── payment.php        # Unified payment gateway configurations
+│   ├── policies.php       # Policy namespace & model → policy overrides
+│   ├── security.php       # Firewall, CSRF, rate limiting, API key settings
 │   ├── settings.json      # Dynamic settings
 │   └── templates.php      # Multi-template engine configuration
 ├── migrations/            # Version-controlled database migrations
@@ -109,7 +129,7 @@ ace-framework/
 │   ├── Feature/           # Feature & integration tests
 │   └── Unit/              # Unit tests
 ├── vendor/                # Composer dependencies (includes acex/core)
-├── views/                 # Presentation layer (layouts, templates, errors)
+├── views/                 # Presentation layer (layouts, templates, error pages 403/404/500/503)
 ├── .env.example           # Example environment file
 ├── .gitignore             # Standard git ignore definitions
 ├── .htaccess              # Root security and rewrite rules for shared hosting
@@ -117,6 +137,63 @@ ace-framework/
 ├── composer.json          # Project Composer manifest
 └── GUIDE.md               # Comprehensive architecture & developer guide
 ```
+
+---
+
+## 🔐 Authorization (Policies & Gate)
+
+Generate a policy and authorize actions with `Gate`. Policies are auto-discovered from `app/Policies` (`App\Models\Post` → `App\Policies\PostPolicy`), with overrides in `config/policies.php`.
+
+```bash
+php ace make:policy Post
+```
+
+```php
+// Controller
+$this->authorize('update', $post);        // throws AuthorizationException (403)
+if ($this->can('create', Post::class)) {  // conditional check
+    // ...
+}
+
+// View
+@can('update', $post)
+    <a href="/posts/{{ $post->id }}/edit">Edit</a>
+@endcan
+```
+
+Use `Gate::allows()`, `Gate::authorize()`, and `Gate::define()` for global abilities, or `CanMiddleware` for route guards. See [GUIDE.md §27](GUIDE.md#27-authorization-policies--gate).
+
+---
+
+## 🧱 Model-Driven Schema
+
+Declare table structure once on the model and reuse it for SQL generation, casts, validation, and drift detection:
+
+```php
+use Ace\Model;
+use Ace\Schema\Blueprint;
+
+class Post extends Model
+{
+    public static function tableName(): string { return 'posts'; }
+
+    public static function defineSchema(Blueprint $table): void
+    {
+        $table->id();
+        $table->string('title', 200);
+        $table->enum('status', ['draft', 'published'])->default('draft');
+        $table->timestamps();
+    }
+}
+```
+
+```bash
+php ace schema:sql Post --driver=mysql
+php ace schema:check            # Detect missing/extra columns, indexes, foreign keys
+php ace schema:sync             # Safely create missing tables/columns/indexes
+```
+
+See [GUIDE.md §28](GUIDE.md#28-schema--model-driven-databases).
 
 ---
 
@@ -132,7 +209,8 @@ The included `ace` executable provides helpful CLI commands for development:
 | `php ace migrate:status` | Check status of all migrations |
 | `php ace db:seed` | Run database seeders |
 | `php ace make:controller <Name>` | Generate a new Controller class |
-| `php ace make:model <Name> -m` | Generate a new Model and migration |
+| `php ace make:model <Name>` | Generate a new Model with `defineSchema()` |
+| `php ace make:policy <Name>` | Generate a Policy class for Gate authorization |
 | `php ace make:migration <name>` | Generate a new migration file |
 | `php ace make:seeder <Name>` | Generate a new seeder class |
 | `php ace make:middleware <Name>` | Generate a custom HTTP middleware |
@@ -140,6 +218,9 @@ The included `ace` executable provides helpful CLI commands for development:
 | `php ace make:request <Name>` | Generate a FormRequest validation class |
 | `php ace make:repository <Name>` | Generate a Repository class |
 | `php ace make:service <Name>` | Generate a Service business logic class |
+| `php ace schema:check [--model=X]` | Compare live database tables against model schemas |
+| `php ace schema:sync [--model=X] [--drop-extra]` | Create missing schema tables/columns/indexes (safe, non-destructive) |
+| `php ace schema:sql <Model> [--driver=mysql\|sqlite\|pgsql]` | Print CREATE SQL for a model schema |
 | `php ace queue:work` | Run the background queue worker process |
 | `php ace health` | Run environment, storage, and database health checks |
 | `php ace config:cache` | Cache resolved configuration for production |

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Ace\Model;
+use Ace\Schema\Blueprint;
 
 class User extends Model
 {
@@ -18,6 +19,17 @@ class User extends Model
     public function primaryKey(): string
     {
         return 'id';
+    }
+
+    public static function defineSchema(Blueprint $table): void
+    {
+        $table->id();
+        $table->string('name');
+        $table->string('email')->unique();
+        $table->string('phone', 30)->nullable();
+        $table->string('password');
+        $table->enum('status', ['active', 'suspended'])->nullable()->default('active');
+        $table->timestamp('created_at')->nullable()->useCurrent();
     }
 
     public function rules(): array

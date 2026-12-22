@@ -1,6 +1,6 @@
 # Production Deployment Guide (Whogohost Go52 / cPanel / DirectAdmin)
 
-This guide walks you through deploying your **Eventlyy PHP MVC** application to shared hosting platforms like **Whogohost Go52**, cPanel, or DirectAdmin.
+This guide walks you through deploying your **Ace PHP MVC** application to shared hosting platforms like **Whogohost Go52**, cPanel, or DirectAdmin.
 
 ---
 
@@ -17,7 +17,7 @@ Before uploading your files:
 
    # Production Database (from Whogohost MySQL Database wizard)
    DB_HOST=localhost
-   DB_NAME=cpaneluser_eventlyy
+   DB_NAME=cpaneluser_ace_db
    DB_USER=cpaneluser_dbuser
    DB_PASS=your_strong_password
    ```
@@ -154,7 +154,7 @@ Regardless of whether you choose Option 1 or Option 2, make sure to verify these
 
 ### 1. PHP Version & Extensions
 1. In your Whogohost control panel, find **Select PHP Version** or **MultiPHP Manager**.
-2. Select **PHP 8.1**, **8.2**, or **8.3**.
+2. Select **PHP 8.2** or higher (8.2, 8.3, 8.4, or 8.5). Ace requires PHP >= 8.2.
 3. In **PHP Extensions**, ensure the following core extensions are checked/enabled:
    - `pdo_mysql`
    - `mbstring`
@@ -168,7 +168,7 @@ Regardless of whether you choose Option 1 or Option 2, make sure to verify these
 1. In cPanel/DirectAdmin, open **MySQL Databases**.
 2. Create a new Database and a new Database User.
 3. Grant **All Privileges** to the user on that database.
-4. Import your database dump via **phpMyAdmin**, or run migrations.
+4. Import your database dump via **phpMyAdmin**, or run migrations (`php ace migrate`). If your models define schemas with `defineSchema()`, you can also run `php ace schema:sync` to create missing tables, columns, and indexes.
 5. Fill in the database name, user, and password inside your `.env` file on the server.
 
 ### 3. File & Folder Permissions

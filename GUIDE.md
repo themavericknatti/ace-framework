@@ -100,7 +100,7 @@ project-root/
 ├── routes/
 │   ├── web.php                 # Web routes (HTML views)
 │  └── api.php                 # API routes (/api prefix, CORS, API key auth by default)
-├── src/                        # Core Ace Framework source (DO NOT MODIFY)
+├── vendor/                     # Composer dependencies (includes acex/core)
 ├── storage/                    # Logs, compiled views cache
 ├── tests/                      # PHPUnit test suites
 │   ├── Feature/                # Integration/feature tests
@@ -108,7 +108,7 @@ project-root/
 ├── views/                      # Blade-like view templates
 │   ├── layouts/                # Layout templates (main.php, admin.php, etc.)
 │   ├── components/             # Reusable component partials
-│   ├── errors/                 # Error pages (404.php, 500.php, 503.php)
+│   ├── errors/                 # Error pages (403.php, 404.php, 500.php, 503.php)
 │   └── [feature]/              # Feature-specific views (users/, products/, etc.)
 ├── .env                        # Environment variables (never commit)
 ├── .env.example                # Environment template
@@ -119,7 +119,7 @@ project-root/
 
 **PSR-4 Autoloading Namespaces:**
 - `App\` → `app/` (Controllers, Models, Services, Repositories, Requests, etc.)
-- `Ace\` → `src/` (Core framework — do not modify)
+- `Ace\` → `vendor/acex/core/src/` (Core framework via `acex/core` — do not modify)
 
 ---
 
@@ -170,7 +170,7 @@ project-root/
 | **Service** | `app/Services/` | Business logic, workflows, calculations | Direct DB queries, rendering |
 | **Repository** | `app/Repositories/` | Data access, queries, CRUD | Business logic, validation |
 | **Model** | `app/Models/` | Table mapping, relationships, rules, optional schema (`defineSchema`) | Business logic, rendering |
-| **Schema** | `src/Schema/` + `Ace\Schema` | Cross-platform table creation, introspection, diff/check, safe sync | Business logic, authorization |
+| **Schema** | `Ace\Schema`, `Ace\Schema\Blueprint`, `Ace\Schema\SchemaManager` | Cross-platform table creation, introspection, diff/check, safe sync | Business logic, authorization |
 | **View** | `views/` | HTML rendering, template directives | Logic, DB queries, data mutation |
 
 ---
