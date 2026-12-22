@@ -1,274 +1,180 @@
-# ⚡ Ace Core Framework (`acex/core`)
+# ⚡ Ace PHP MVC Framework — Skeleton Application
 
-[![Latest Stable Version](https://img.shields.io/packagist/v/acex/core.svg?style=flat-square)](https://packagist.org/packages/acex/core)
-[![Total Downloads](https://img.shields.io/packagist/dt/acex/core.svg?style=flat-square)](https://packagist.org/packages/acex/core)
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D%208.2-blue.svg?style=flat-square)](https://php.net)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+[![PHP Version](https://img.shields.io/badge/PHP-8.2%2B-blue.svg)](https://php.net)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Core Library](https://img.shields.io/badge/Powered%20By-acex%2Fcore-indigo.svg)](https://github.com/themavericknatti/ace)
 
-**Ace Core** is the high-performance, lightweight engine and library powering the **Ace PHP MVC Framework**. Inspired by modern PHP architecture patterns (Laravel, Symfony), it delivers enterprise capabilities without framework bloat:
-
-- 🚀 **Zero Heavy Bloat**: Ultra-fast execution with minimal memory footprint.
-- 🛡️ **Next-Gen Web Application Firewall (WAF)**: Built-in 8-layer security shield protecting against SQLi, RCE, XSS, Path Traversal, and Scanners.
-- 🔒 **Airtight PHP2Shell Defense**: Complete mitigation for Windows CGI Argument Injection (CVE-2024-4577), soft-hyphen bypasses, and disguised web shell uploads.
-- ⚡ **Future-Proof PHP 8.2 to 8.5+ Ready**: 100% compliant with PHP 8.2, 8.3, 8.4, and 8.5+ without deprecation warnings.
-- 🧩 **Robust IoC / Dependency Injection Container**: Auto-wiring, singleton binding, and service locator patterns.
-- 🌐 **Fluent HTTP Client**: Zero-dependency wrapper for consuming REST APIs with retry, bearer tokens, and JSON dot-notation parsing.
-- 🗂️ **Unified Storage & Disks**: Driver-based filesystem abstraction (`local`, `public`, extensible to S3/R2).
-- 🗄️ **ActiveRecord ORM with Soft Deletes & Nested Transactions**: Fluent queries, `withTrashed()`, `onlyTrashed()`, and savepoint-aware transactions.
-- 🛡️ **Defensive Security & Validation**: Strict request validation via `FormRequest`, XSS sanitization, CSRF protection, and API key management.
-- 🎨 **Multi-Template Presentation Layer**: Blade-like template engine with `@vite`, `@checked`, `@selected`, `@disabled`, layout inheritance, and view compilation caching.
-- 📦 **Background Job Queue**: File/Database-backed worker queues for asynchronous background task execution.
-- 💳 **Unified Payments Engine**: Driver-based payment gateway integration (Paystack, Stripe, Flutterwave).
-- 🔁 **API Idempotency Manager**: Mutation deduplication and duplicate-request protection for modern API backends.
-- 📊 **Reporting-Ready QueryBuilder**: `groupBy`, `having`, aggregates, `pluck`, atomic increments, and row-level locking.
-- 📝 **Enterprise Observability**: Structured JSON logging, request correlation IDs (`X-Request-Id`), health checks, and production config caching.
-- ⚡ **Application Cache**: Dependency-free file cache with TTL, `remember()`, atomic writes, and increment support.
+The official application starter skeleton for the **Ace PHP MVC Framework**. Ace provides a modern, fast, and structured foundation for building web applications and REST APIs in PHP 8.2+ without bloated dependencies.
 
 ---
 
-## 📦 Installation
+## 🚀 Quick Start
 
-Install `acex/core` via [Composer](https://getcomposer.org/):
+### 1. Create a New Project
+
+You can scaffold a new project using Composer:
 
 ```bash
-composer require acex/core
+composer create-project acex/ace-framework my-app
+cd my-app
+```
+
+> `acex/ace-framework` is an application skeleton, not a library. Install it with `composer create-project`, not `composer require`. The framework engine is installed automatically as the `acex/core` dependency.
+
+Or clone this repository directly:
+
+```bash
+git clone https://github.com/themavericknatti/ace-framework.git my-app
+cd my-app
+composer install
+```
+
+### 2. Configure Environment
+
+Copy the example environment configuration (automatically handled when using `composer create-project`):
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set your database credentials:
+
+```ini
+APP_NAME="Ace Application"
+APP_ENV=development
+APP_DEBUG=true
+APP_URL="http://localhost:8000"
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=ace_db
+DB_USER=root
+DB_PASS=
+```
+
+### 3. Run Database Migrations
+
+Apply the initial schema:
+
+```bash
+php ace migrate
+```
+
+### 4. Start the Development Server
+
+Launch the built-in development server:
+
+```bash
+php ace serve
+```
+
+Your application is now running at **[http://localhost:8000](http://localhost:8000)**!
+
+---
+
+## 📁 Directory Structure
+
+```text
+ace-framework/
+├── app/
+│   ├── Controllers/       # HTTP Controllers (e.g. HomeController.php)
+│   ├── Jobs/              # Asynchronous / Queued background jobs
+│   ├── Middlewares/       # HTTP & Route Middlewares
+│   ├── Models/            # Active Record database models (e.g. User.php)
+│   ├── Repositories/      # Data access layer
+│   ├── Requests/          # FormRequest validation classes
+│   └── Services/          # Domain business logic layer
+├── config/
+│   ├── app.php            # Core application configuration
+│   ├── cors.php           # CORS middleware settings (React, Vue, mobile apps)
+│   ├── database.php       # PDO connection & database configuration
+│   ├── payment.php        # Unified payment gateway configurations
+│   ├── settings.json      # Dynamic settings
+│   └── templates.php      # Multi-template engine configuration
+├── migrations/            # Version-controlled database migrations
+├── public/                # Public web document root (pointed to by web servers)
+│   ├── index.php          # Front Controller (Application entry point)
+│   ├── .htaccess          # Apache rewrite rules
+│   └── uploads/           # User file upload directory
+├── routes/
+│   ├── web.php            # Web routes (sessions, CSRF, template rendering)
+│   └── api.php            # RESTful API routes (stateless, CORS, API Key / Bearer auth)
+├── seeds/                 # Database seeders
+├── storage/               # Application runtime storage
+│   ├── cache/             # Rate-limiter & response cache
+│   ├── framework/         # Maintenance down status & temp files
+│   ├── logs/              # Application error & audit logs
+│   └── views/             # Compiled template cache
+├── tests/                 # Automated test suite
+│   ├── Feature/           # Feature & integration tests
+│   └── Unit/              # Unit tests
+├── vendor/                # Composer dependencies (includes acex/core)
+├── views/                 # Presentation layer (layouts, templates, errors)
+├── .env.example           # Example environment file
+├── .gitignore             # Standard git ignore definitions
+├── .htaccess              # Root security and rewrite rules for shared hosting
+├── ace                    # Ace CLI Command Runner executable
+├── composer.json          # Project Composer manifest
+└── GUIDE.md               # Comprehensive architecture & developer guide
 ```
 
 ---
 
-## 📋 Requirements
+## 🛠️ Ace CLI Commands
 
-- **PHP**: `^8.2` or higher
-- **Extensions**:
-  - `pdo` (`pdo_mysql`, `pdo_sqlite`, or `pdo_pgsql`)
-  - `curl`
-  - `json`
+The included `ace` executable provides helpful CLI commands for development:
 
----
-
-## 🏗️ Core Architecture Overview
-
-Ace Core organizes framework responsibilities into decoupled, reusable modules under the `Ace\` namespace:
-
-| Module | Core Classes | Purpose |
-| :--- | :--- | :--- |
-| **Kernel & Container** | `Ace\Application`, `Ace\Container` | Application bootstrap lifecycle and dependency injection. |
-| **HTTP & Routing** | `Ace\Router`, `Ace\Route`, `Ace\Request`, `Ace\Response` | RESTful routing, route groups, URL parameters, and HTTP responses. |
-| **HTTP Client** | `Ace\Http`, `Ace\HttpResponse` | Fluent REST client for consuming external web services and APIs. |
-| **Storage & Disks** | `Ace\Storage`, `Ace\Storage\LocalStorageDriver` | Driver-based filesystem abstraction with public/local disks and URLs. |
-| **Database & ORM** | `Ace\Database`, `Ace\Model`, `Ace\QueryBuilder`, `Ace\Relations\*` | PDO abstraction, Soft Deletes, savepoint transactions, and relationships. |
-| **Validation** | `Ace\Validator`, `Ace\FormRequest` | Strict input validation rules, custom error messages, and payload sanitization. |
-| **Presentation** | `Ace\View`, `Ace\ViewData`, `Ace\TemplateManager` | Template compilation, `@vite`, boolean form directives, components, and layouts. |
-| **Queue & Worker** | `Ace\Queue`, `Ace\QueueWorker`, `Ace\Job` | Asynchronous task queues, worker daemon processing, and failure handling. |
-| **Payments** | `Ace\Payment`, `Ace\Payments\*` | Unified payment driver abstraction for multiple gateways. |
-| **Security & Firewall** | `Ace\Firewall`, `Ace\Middlewares\FirewallMiddleware`, `Ace\Guard`, `Ace\XssSanitizer` | Built-in WAF, CVE-2024-4577 / PHP2Shell armor, IP auto-banning, input & XSS sanitization. |
-| **Auth & Sessions** | `Ace\ApiKey`, `Ace\Hash`, `Ace\Session` | Session handling, bcrypt hashing, and API authentication. |
-| **Utilities** | `Ace\Collection`, `Ace\Paginator`, `Ace\Logger`, `Ace\Mail` | Fluent collections, data pagination, logging, and transactional email. |
-
----
-
-## 💡 Quick Start Examples
-
-### 1. Fluent HTTP Client (`Ace\Http`)
-
-Consume third-party REST APIs cleanly without curl boilerplate:
-
-```php
-use Ace\Http;
-
-// GET with query parameters
-$response = Http::get('https://api.github.com/users/octocat');
-
-// POST with Bearer token, JSON payload, and automatic retries
-$response = Http::withToken('secret-api-token')
-    ->timeout(10)
-    ->retry(3, sleepMs: 100)
-    ->post('https://api.example.com/orders', [
-        'item_id' => 42,
-        'quantity' => 2,
-    ]);
-
-if ($response->successful()) {
-    $orderId = $response->json('data.order.id');
-}
-```
-
-Global helper: `http()->withToken(...)->get(...)`.
-
----
-
-### 2. Unified Filesystem Storage (`Ace\Storage`)
-
-Store, retrieve, and generate URLs for files effortlessly:
-
-```php
-use Ace\Storage;
-
-// Store on default local disk (storage/app)
-Storage::put('reports/monthly.pdf', $pdfBinary);
-$exists = Storage::exists('reports/monthly.pdf');
-$content = Storage::get('reports/monthly.pdf');
-
-// Store on public disk (storage/app/public) with accessible URL
-Storage::disk('public')->put('avatars/user_1.png', $imageBinary);
-$url = Storage::disk('public')->url('avatars/user_1.png'); // Returns: /storage/avatars/user_1.png
-```
-
-Global helper: `storage('public')->put(...)`.
-
----
-
-### 3. Soft Deletes & Database Transactions
-
-```php
-use Ace\Model;
-use Ace\Database;
-
-class Article extends Model
-{
-    protected static string $table = 'articles';
-    protected bool $softDelete = true; // Enables soft delete support
-}
-
-// 1. Soft delete and restoration
-$article = Article::find(1);
-$article->delete();                  // Sets deleted_at = now()
-$article->trashed();                 // Returns true
-$article->restore();                 // Restores deleted_at = null
-
-// 2. Querying soft deleted records
-$activeOnly  = Article::all();                    // Automatically excludes soft-deleted
-$withDeleted = Article::withTrashed()->get();      // Includes soft-deleted
-$onlyDeleted = Article::onlyTrashed()->get();      // Returns ONLY soft-deleted
-
-// 3. Savepoint-Aware Database Transactions
-Database::run(function () {
-    $user = User::create(['name' => 'John']);
-    Profile::create(['user_id' => $user->id, 'bio' => 'Hello']);
-});
-// or via global helper:
-db_transaction(fn() => ...);
-```
-
----
-
-### 4. Database Partitioning, Multi-Connection & Legacy Schema Migration
-
-Ace provides dynamic multi-database routing, sharded/partitioned table targeting, and full legacy schema support:
-
-```php
-use Ace\Database;
-use Ace\Model;
-
-// 1. Dynamic Multi-Connection / Database Sharding
-Database::addConnection('tenant_uk', [
-    'driver' => 'mysql',
-    'host' => '127.0.0.1',
-    'database' => 'tenant_uk_db',
-    'username' => 'root',
-    'password' => '',
-]);
-
-// Route model queries to another database connection dynamically:
-$orders = Order::onConnection('tenant_uk')->where('status', 'paid')->get();
-
-// 2. Table Partitioning (Time-based or Regional Sharding)
-// Dynamically targets table 'orders_2026_q1':
-$q1Orders = Order::partition('2026_q1')->where('amount', '>', 500)->get();
-
-// Or target arbitrary table names at runtime:
-$archive = Order::onTable('orders_archive')->get();
-
-// 3. Relationships Inherit Parent Connection Automatically
-$user = User::onConnection('tenant_uk')->find(1);
-// Automatically executes on 'tenant_uk' connection:
-$posts = $user->posts(); 
-
-// 4. Legacy Schema Adaptation (Custom keys & non-standard conventions)
-class LegacyMember extends Model
-{
-    protected static string $table = 'tbl_member_master';
-    protected static string $primaryKey = 'member_guid';
-    public static bool $incrementing = false; // String / UUID / Alphanumeric keys
-    public static bool $timestamps = false;   // Disable default created_at / updated_at
-}
-```
-
----
-
-### 5. Modern Vite & Template Directives
-
-In your Blade templates (`views/**/*.php`):
-
-```html
-<head>
-    <!-- Automatic Vite HMR in development & production manifest loading -->
-    @vite('resources/css/app.css', 'resources/js/app.js')
-</head>
-<body>
-    <form method="POST" action="/profile">
-        @csrf
-
-        <!-- Clean boolean attribute directives -->
-        <input type="checkbox" name="notifications" @checked($user->wants_notifications)>
-        
-        <select name="role">
-            <option value="user" @selected($user->role === 'user')>User</option>
-            <option value="admin" @selected($user->role === 'admin')>Admin</option>
-        </select>
-
-        <button type="submit" @disabled($user->is_suspended)>Save</button>
-    </form>
-</body>
-```
-
----
-
-### 6. Built-in Web Application Firewall (`Ace\Firewall`)
-
-Ace includes an out-of-the-box 8-layer security shield that inspects every request before it reaches routes or controllers:
-
-```php
-// Inspect request manually or configure rules
-use Ace\Firewall;
-
-Firewall::configure([
-    'enabled' => true,
-    'mode' => 'block',              // 'block' or 'monitor'
-    'auto_ban' => true,             // Auto-ban IPs that trigger >= 3 attacks
-    'max_threat_score' => 3,
-    'ban_duration' => 900,          // 15 minutes
-    'whitelist_ips' => ['127.0.0.1'],
-]);
-
-// Unban an IP:
-Firewall::unban('203.0.113.195');
-```
-
-- **CVE-2024-4577 Mitigation (PHP2Shell)**: Intercepts Windows CGI argument injections and `%ad` soft-hyphen tampering.
-- **Web Shell Upload Armor**: Blocks executable scripts (`.php*`, `.phtml`, `.phar`, `.htaccess`), double extensions, and scans file headers for embedded PHP code.
-- **SQLi & RCE Defense**: Automatically blocks `UNION SELECT`, time-based injections, chained bash/powershell commands, and reverse shell triggers.
+| Command | Description |
+| :--- | :--- |
+| `php ace serve` | Start local PHP development server at localhost:8000 |
+| `php ace migrate` | Execute pending database migrations |
+| `php ace migrate:rollback` | Roll back the most recent migration batch |
+| `php ace migrate:status` | Check status of all migrations |
+| `php ace db:seed` | Run database seeders |
+| `php ace make:controller <Name>` | Generate a new Controller class |
+| `php ace make:model <Name> -m` | Generate a new Model and migration |
+| `php ace make:migration <name>` | Generate a new migration file |
+| `php ace make:seeder <Name>` | Generate a new seeder class |
+| `php ace make:middleware <Name>` | Generate a custom HTTP middleware |
+| `php ace make:job <Name>` | Generate a new queued background job |
+| `php ace make:request <Name>` | Generate a FormRequest validation class |
+| `php ace make:repository <Name>` | Generate a Repository class |
+| `php ace make:service <Name>` | Generate a Service business logic class |
+| `php ace queue:work` | Run the background queue worker process |
+| `php ace health` | Run environment, storage, and database health checks |
+| `php ace config:cache` | Cache resolved configuration for production |
+| `php ace config:clear` | Remove the cached configuration file |
+| `php ace cache:clear` | Flush application cache entries |
+| `php ace tinker` | Start interactive CLI console shell |
+| `php ace down` / `php ace up` | Put application into or out of maintenance mode |
 
 ---
 
 ## 🧪 Testing
 
-Ace Core includes a comprehensive PHPUnit test suite:
+Run automated tests using PHPUnit:
 
 ```bash
 composer test
+# or
+vendor/bin/phpunit
 ```
 
 ---
 
-## 📚 Complete Framework Guide
+## 📖 Developer Documentation
 
-For exhaustive documentation on framework architecture, data flows, coding standards, and best practices, see [GUIDE.md](GUIDE.md).
+For complete framework documentation, coding standards, layer responsibilities, and architecture guidelines, please consult:
+- [GUIDE.md](GUIDE.md) — Comprehensive Ace Framework Architecture & Developer Guide
+- [how-to-upload.md](how-to-upload.md) — Shared Hosting & cPanel Deployment Guide
 
 ---
 
-## 🤝 Contributing & License
+## 📦 Core Engine & Ecosystem
 
-Contributions, bug reports, and pull requests are welcome on [GitHub](https://github.com/themavericknatti/ace-core).
+- **Framework Core**: [`acex/core`](https://github.com/themavericknatti/ace)
+- **Application Skeleton**: [`acex/ace-framework`](https://github.com/themavericknatti/ace-framework)
 
-The Ace Core Framework is open-sourced software licensed under the [MIT License](LICENSE).
+## 📄 License
+
+The Ace PHP MVC Framework is open-sourced software licensed under the [MIT license](LICENSE).

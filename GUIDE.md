@@ -97,7 +97,7 @@ project-root/
 ├── routes/
 │   ├── web.php                 # Web routes (HTML views)
 │  └── api.php                 # API routes (/api prefix, CORS, API key auth by default)
-├── src/                        # Core Ace Framework source (DO NOT MODIFY)
+├── vendor/                     # Composer dependencies (includes acex/core)
 ├── storage/                    # Logs, compiled views cache
 ├── tests/                      # PHPUnit test suites
 │   ├── Feature/                # Integration/feature tests
@@ -116,7 +116,7 @@ project-root/
 
 **PSR-4 Autoloading Namespaces:**
 - `App\` → `app/` (Controllers, Models, Services, Repositories, Requests, etc.)
-- `Ace\` → `src/` (Core framework — do not modify)
+- `Ace\` → `vendor/acex/core/src/` (Core framework via `acex/core` — do not modify)
 
 ---
 
@@ -910,7 +910,7 @@ class AdminMiddleware extends Middleware
 - `GuestMiddleware` — Redirects authenticated users away
 - `CsrfMiddleware` — Validates CSRF tokens (automatically bypassed for `/api/*` routes)
 - `CorsMiddleware` — Handles CORS headers and OPTIONS preflights for frontend clients
-- `ApiKeyMiddleware` — Validates API keys from `Authorization: Bearer` or `X-Api-Key` headers (applied to all `/api` routes by default)
+- `ApiKeyMiddleware` — Validates API keys from `Authorization: Bearer` or `X-Api-Key` headers (apply to protected routes via a route group)
 - `ApiPermissionMiddleware` — Enforces a permission on an API route: `->middleware(new \Ace\Middlewares\ApiPermissionMiddleware('users:read'))`
 - `RateLimitMiddleware` — Throttles requests
 - `SecurityHeadersMiddleware` — Sets security HTTP headers
@@ -1117,7 +1117,7 @@ routes/api.php  (auto-prefixed with /api)
   │
   ├── CorsMiddleware          (Handles Access-Control headers & OPTIONS preflight)
   ├── ApiKeyMiddleware        (Authenticates API key from database, checks expiry/status)
-  │                           (Applied by default to /api/*; opt out with ->public())
+  │                           (Applied to protected route groups)
   ▼
 Controller (orchestrates request)
   │
@@ -1155,9 +1155,10 @@ php ace apikey:revoke a1b2c3d4
 All routes in `routes/api.php` are automatically:
 - Prefixed with `/api`
 - Protected with CORS headers
-- Protected with API key authentication (`ApiKeyMiddleware`) — opt out per route with `->public()`
 - CSRF-exempt
 - Stateless (no session is started)
+
+Wrap protected routes in an `ApiKeyMiddleware` group; routes registered outside the group stay public.
 
 ```php
 <?php
@@ -1167,27 +1168,26 @@ All routes in `routes/api.php` are automatically:
 use App\Controllers\Api\EventController;
 use App\Controllers\Api\TicketController;
 
-// Public health check (explicit opt-out from API key auth)
-$router->get('/health', fn() => ['success' => true, 'status' => 'ok'])->public();
+// Public health check (no API key required)
+$router->get('/health', fn() => json_encode(['success' => true, 'status' => 'ok']));
 
-// Authenticated API routes (already protected by ApiKeyMiddleware globally)
-$router->get('/events', [EventController::class, 'index']);
-$router->get('/events/{id}', [EventController::class, 'show']);
-$router->post('/events', [EventController::class, 'store']);
-$router->put('/events/{id}', [EventController::class, 'update']);
-$router->delete('/events/{id}', [EventController::class, 'destroy']);
-
-// Require an API key permission on specific routes
-$router->post('/tickets/book', [TicketController::class, 'book'])
-    ->middleware(new \Ace\Middlewares\ApiPermissionMiddleware('tickets:create'));
-
-// Conventional resource routes (index/store/show/update/destroy)
-$router->apiResource('/events', EventController::class);
-
-// Versioned API group: /api/v1/*
-$router->group('/v1', function($router) {
+// Authenticated API routes
+$router->group('', function ($router) {
     $router->get('/events', [EventController::class, 'index']);
-});
+    $router->get('/events/{id}', [EventController::class, 'show']);
+    $router->post('/events', [EventController::class, 'store']);
+    $router->put('/events/{id}', [EventController::class, 'update']);
+    $router->delete('/events/{id}', [EventController::class, 'destroy']);
+
+    // Versioned API group: /api/v1/*
+    $router->group('/v1', function($router) {
+        $router->get('/events', [EventController::class, 'index']);
+    });
+
+    // Require an API key permission on specific routes
+    $router->post('/tickets/book', [TicketController::class, 'book'])
+        ->middleware(new \Ace\Middlewares\ApiPermissionMiddleware('tickets:create'));
+}, [\Ace\Middlewares\ApiKeyMiddleware::class]);
 ```
 
 ### 3. Connecting Frontend Frameworks

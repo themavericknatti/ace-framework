@@ -29,7 +29,6 @@ Before uploading your files:
    - `migrations/`
    - `public/`
    - `routes/`
-   - `src/`
    - `storage/`
    - `vendor/`
    - `.env`
@@ -58,7 +57,6 @@ domains/yourdomain.com/public_html/
 ├── config/               <-- (Protected: 1 level above web root)
 ├── migrations/           <-- (Protected: 1 level above web root)
 ├── routes/               <-- (Protected: 1 level above web root)
-├── src/                  <-- (Protected: 1 level above web root)
 ├── storage/              <-- (Protected: 1 level above web root)
 ├── vendor/               <-- (Protected: 1 level above web root)
 ├── .env                  <-- (Protected: 1 level above web root)
@@ -120,7 +118,6 @@ domains/yourdomain.com/public_html/
 ├── config/               <-- (Protected by root .htaccess)
 ├── migrations/           <-- (Protected by root .htaccess)
 ├── routes/               <-- (Protected by root .htaccess)
-├── src/                  <-- (Protected by root .htaccess)
 ├── storage/              <-- (Protected by root .htaccess)
 ├── vendor/               <-- (Protected by root .htaccess)
 ├── .env                  <-- (Protected by root .htaccess: 403 Forbidden)

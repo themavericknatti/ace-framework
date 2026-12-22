@@ -1,25 +1,21 @@
 {
-    "name": "acex/core",
-    "description": "The core engine and library for the Ace PHP MVC Framework.",
+    "name": "acex/ace-framework",
+    "description": "The official application skeleton and starter for the Ace PHP MVC Framework.",
     "keywords": [
-        "ace",
         "framework",
-        "core",
         "mvc",
         "php",
-        "active-record",
-        "orm",
-        "queue",
-        "templates",
-        "idempotency",
-        "payments"
+        "skeleton",
+        "starter",
+        "app",
+        "ace"
     ],
-    "type": "library",
+    "type": "project",
     "license": "MIT",
-    "homepage": "https://github.com/themavericknatti/ace-core",
+    "homepage": "https://github.com/themavericknatti/ace-framework",
     "support": {
-        "issues": "https://github.com/themavericknatti/ace-core/issues",
-        "source": "https://github.com/themavericknatti/ace-core"
+        "issues": "https://github.com/themavericknatti/ace-framework/issues",
+        "source": "https://github.com/themavericknatti/ace-framework"
     },
     "authors": [
         {
@@ -30,34 +26,31 @@
     ],
     "require": {
         "php": ">=8.2",
-        "ext-pdo": "*",
-        "ext-curl": "*",
-        "ext-json": "*",
-        "phpmailer/phpmailer": "^6.9 || ^7.0"
+        "acex/core": "^1.3.1"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0"
     },
     "autoload": {
         "psr-4": {
-            "Ace\\": "src/"
-        },
-        "files": [
-            "src/helpers.php"
-        ]
-    },
-    "autoload-dev": {
-        "psr-4": {
-            "Tests\\": "tests/",
             "App\\": "app/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
     "scripts": {
+        "post-create-project-cmd": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
         "test": "vendor/bin/phpunit"
     },
     "config": {
         "sort-packages": true,
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "process-timeout": 0
     },
     "minimum-stability": "stable",
     "prefer-stable": true

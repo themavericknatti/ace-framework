@@ -48,7 +48,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
       - name: Lint PHP files
-        run: find src app tests -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find app tests -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Run test suite
         run: php vendor/bin/phpunit
