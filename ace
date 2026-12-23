@@ -1159,6 +1159,68 @@ PHP;
         }
         break;
 
+    case 'schedule:run':
+        if (!$app instanceof \Ace\Application) {
+            echo "Error: Application failed to boot. Fix the boot error above, then retry.\n\n";
+            exit(1);
+        }
+
+        $scheduler = new \Ace\Scheduler($rootDir);
+        $scheduler->load($rootDir . '/routes/console.php');
+        $force = in_array('--force', $args, true);
+        $results = $scheduler->run($force);
+
+        if (empty($results)) {
+            echo "No scheduled tasks are due.\n\n";
+            break;
+        }
+
+        $failed = 0;
+        foreach ($results as $result) {
+            if ($result['skipped']) {
+                echo "⏭  {$result['name']} — {$result['output']}\n";
+            } elseif ($result['exit_code'] !== 0) {
+                $failed++;
+                echo "❌ {$result['name']} failed (exit {$result['exit_code']}, {$result['duration_ms']}ms)\n";
+            } else {
+                echo "✅ {$result['name']} ({$result['duration_ms']}ms)\n";
+            }
+            if (trim($result['output']) !== '' && !$result['skipped']) {
+                echo "   " . str_replace("\n", "\n   ", trim($result['output'])) . "\n";
+            }
+        }
+        echo "\n" . count($results) . " task(s) ran, {$failed} failed.\n\n";
+        if ($failed > 0) {
+            exit(1);
+        }
+        break;
+
+    case 'schedule:list':
+        if (!$app instanceof \Ace\Application) {
+            echo "Error: Application failed to boot. Fix the boot error above, then retry.\n\n";
+            exit(1);
+        }
+
+        $scheduler = new \Ace\Scheduler($rootDir);
+        $scheduler->load($rootDir . '/routes/console.php');
+        $events = $scheduler->events();
+
+        if (empty($events)) {
+            echo "No scheduled tasks registered. Add them in routes/console.php.\n\n";
+            break;
+        }
+
+        echo "Scheduled Tasks (" . count($events) . ")\n";
+        echo str_repeat('=', 18) . "\n\n";
+        foreach ($events as $event) {
+            $next = $event->nextRunDate();
+            $tz = $event->getTimezone();
+            echo "  '{$event->getExpression()}'  " . ($next?->format('Y-m-d H:i:s') ?? 'never') . ($tz ? " ({$tz})" : '') . "\n";
+            echo "    → {$event->getDescription()}\n";
+        }
+        echo "\nTip: add `* * * * * cd {$rootDir} && php ace schedule:run >> /dev/null 2>&1` to crontab.\n\n";
+        break;
+
     case 'idempotency:purge':
         echo "🧹 Purging expired idempotency keys...\n";
         try {
@@ -1269,6 +1331,8 @@ PHP;
         echo "  queue:retry <id|all>     Retries failed jobs back into the active queue.\n";
         echo "  queue:clear [queue]      Clears pending jobs from the queue.\n";
         echo "  idempotency:purge        Deletes expired idempotency keys from the database.\n";
+        echo "  schedule:run [--force]   Runs due scheduled tasks defined in routes/console.php.\n";
+        echo "  schedule:list            Lists registered scheduled tasks with their next run time.\n";
         echo "  make:middleware <Name>   Generates a boilerplate Middleware class.\n";
         echo "  make:action <Name>       Generates an Action class for single-purpose business logic.\n";
         echo "  make:event <Name>        Generates an Event class.\n";
