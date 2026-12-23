@@ -14,6 +14,7 @@ return [
     'timezone' => $_ENV['APP_TIMEZONE'] ?? 'UTC',
     'locale' => $_ENV['APP_LOCALE'] ?? 'en',
     'fallback_locale' => $_ENV['APP_FALLBACK_LOCALE'] ?? 'en',
+    'supported_locales' => ['en', 'fr'],
     'request_id' => filter_var($_ENV['REQUEST_ID_ENABLED'] ?? true, FILTER_VALIDATE_BOOLEAN),
     'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', $_ENV['TRUSTED_PROXIES'] ?? '127.0.0.1,::1')))),
     

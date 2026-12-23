@@ -1,6 +1,7 @@
 @extends('layouts/main')
 
-@section('title', 'Ace PHP MVC Framework — Modern PHP, Zero Bloat')
+@section('title', trans('home.meta_title'))
+@section('description', trans('home.meta_description'))
 
 @section('style')
 <style>
@@ -108,6 +109,38 @@
 
     .ace-nav-links a.ace-nav-link:hover {
         color: var(--ace-heading);
+    }
+
+    .ace-lang-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 0.65rem;
+        border: 1px solid var(--ace-border);
+        background: rgba(148, 163, 184, 0.06);
+    }
+
+    .ace-lang-switch a {
+        padding: 0.3rem 0.55rem;
+        border-radius: 0.45rem;
+        color: var(--ace-muted);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .ace-lang-switch a:hover,
+    .ace-lang-switch a:focus-visible {
+        color: var(--ace-heading);
+    }
+
+    .ace-lang-switch a.is-active {
+        color: #fff;
+        background: rgba(99, 102, 241, 0.28);
+        box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.45);
     }
 
     .ace-nav-toggle {
@@ -759,6 +792,11 @@
             margin-top: 0.5rem;
             text-align: center;
         }
+
+        .ace-lang-switch {
+            align-self: flex-start;
+            margin: 0.35rem 0.4rem 0.1rem;
+        }
     }
 
     @media (max-width: 1100px) {
@@ -827,6 +865,21 @@
 @endsection
 
 @section('content')
+@php
+    $activeLocale = $locale ?? \Ace\Lang::getLocale();
+    $availableLocales = $supportedLocales ?? (array) config('supported_locales', ['en', 'fr']);
+    $rich = static function (string $key, array $code = []): string {
+        $escaped = e(trans($key));
+        if ($code === []) {
+            return $escaped;
+        }
+        $replacements = [];
+        foreach ($code as $token => $label) {
+            $replacements[$token] = '<code>' . e($label) . '</code>';
+        }
+        return strtr($escaped, $replacements);
+    };
+@endphp
 <div class="ace-landing" id="top">
     <header class="ace-nav">
         <div class="ace-container ace-nav-inner">
@@ -834,19 +887,24 @@
                 <span class="ace-brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13.5 2 4 13.5h6L9.5 22 20 10h-6.2L13.5 2Z"/></svg>
                 </span>
-                Ace <small>PHP MVC Framework</small>
+                Ace <small>{{ trans('home.brand_subtitle') }}</small>
             </a>
 
-            <nav class="ace-nav-links" id="ace-nav-menu" aria-label="Primary">
-                <a class="ace-nav-link" href="#features">Features</a>
-                <a class="ace-nav-link" href="#architecture">Architecture</a>
-                <a class="ace-nav-link" href="#quickstart">Quick Start</a>
-                <a class="ace-nav-link" href="#cli">CLI</a>
-                <a class="ace-nav-link" href="https://github.com/themavericknatti/ace-framework" target="_blank" rel="noopener">GitHub ↗</a>
-                <a class="ace-btn ace-btn-primary ace-btn-sm" href="#quickstart">Get Started</a>
+            <nav class="ace-nav-links" id="ace-nav-menu" aria-label="{{ trans('home.nav_aria') }}">
+                <a class="ace-nav-link" href="#features">{{ trans('home.nav.features') }}</a>
+                <a class="ace-nav-link" href="#architecture">{{ trans('home.nav.architecture') }}</a>
+                <a class="ace-nav-link" href="#quickstart">{{ trans('home.nav.quickstart') }}</a>
+                <a class="ace-nav-link" href="#cli">{{ trans('home.nav.cli') }}</a>
+                <a class="ace-nav-link" href="https://github.com/themavericknatti/ace-framework" target="_blank" rel="noopener">{{ trans('home.nav.github') }}</a>
+                <div class="ace-lang-switch" role="group" aria-label="{{ trans('home.lang_aria') }}">
+                    @foreach($availableLocales as $code)
+                        <a href="@url(route('lang.switch', ['locale' => $code]))" class="@class(['is-active' => $activeLocale === $code])" hreflang="{{ $code }}" aria-current="{{ $activeLocale === $code ? 'true' : 'false' }}">{{ strtoupper($code) }}</a>
+                    @endforeach
+                </div>
+                <a class="ace-btn ace-btn-primary ace-btn-sm" href="#quickstart">{{ trans('home.nav.get_started') }}</a>
             </nav>
 
-            <button class="ace-nav-toggle" id="ace-nav-toggle" type="button" aria-controls="ace-nav-menu" aria-expanded="false" aria-label="Toggle navigation">
+            <button class="ace-nav-toggle" id="ace-nav-toggle" type="button" aria-controls="ace-nav-menu" aria-expanded="false" aria-label="{{ trans('home.toggle_nav') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
         </div>
@@ -857,37 +915,37 @@
             <div class="ace-container ace-hero-inner">
                 <span class="ace-pill">
                     <span class="ace-pill-dot" aria-hidden="true"></span>
-                    Ace PHP MVC Framework
+                    Ace {{ trans('home.brand_subtitle') }}
                     <span class="ace-pill-sep">·</span>
                     v{{ $version }}
                 </span>
 
-                <h1>Modern PHP applications,<br><span class="ace-gradient">structured from day one.</span></h1>
+                <h1>{{ trans('home.hero.title_before') }}<br><span class="ace-gradient">{{ trans('home.hero.title_highlight') }}</span></h1>
 
                 <p class="ace-lede">
-                    Ace is a lightweight, Laravel-inspired MVC framework for PHP 8.2+. Build secure web apps and APIs with routing, an ActiveRecord ORM, model-driven schema, policies, Blade-like views, queues, payments and a powerful CLI — zero npm required.
+                    {{ trans('home.hero.lead') }}
                 </p>
 
                 <div class="ace-hero-actions">
-                    <a class="ace-btn ace-btn-primary" href="#quickstart">Start building</a>
-                    <a class="ace-btn ace-btn-ghost" href="https://github.com/themavericknatti/ace-framework/blob/main/GUIDE.md" target="_blank" rel="noopener">Read the Guide</a>
+                    <a class="ace-btn ace-btn-primary" href="#quickstart">{{ trans('home.hero.cta_primary') }}</a>
+                    <a class="ace-btn ace-btn-ghost" href="https://github.com/themavericknatti/ace-framework/blob/main/GUIDE.md" target="_blank" rel="noopener">{{ trans('home.hero.cta_secondary') }}</a>
                 </div>
 
-                <div class="ace-terminal" aria-label="Quick install command">
+                <div class="ace-terminal" aria-label="{{ trans('home.hero.terminal_aria') }}">
                     <div class="ace-terminal-head">
                         <span class="ace-terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                         <span class="ace-terminal-title">bash</span>
-                        <button class="ace-copy-btn" type="button" data-copy-target="#hero-install">Copy</button>
+                        <button class="ace-copy-btn" type="button" data-copy-target="#hero-install" data-copied="{{ trans('home.copied') }}">{{ trans('home.copy') }}</button>
                     </div>
 <pre class="ace-terminal-body" id="hero-install"><span class="ace-prompt">$</span> composer create-project acex/ace-framework my-app
 <span class="ace-prompt">$</span> cd my-app &amp;&amp; php ace serve</pre>
                 </div>
 
-                <div class="ace-hero-stats" aria-label="Framework facts">
-                    <span class="ace-stat-chip"><strong>PHP {{ $phpVersion }}</strong> runtime</span>
-                    <span class="ace-stat-chip"><strong>v{{ $version }}</strong> framework</span>
-                    <span class="ace-stat-chip"><strong>Zero npm</strong> required</span>
-                    <span class="ace-stat-chip"><strong>MIT</strong> licensed</span>
+                <div class="ace-hero-stats" aria-label="{{ trans('home.hero.stats_aria') }}">
+                    <span class="ace-stat-chip"><strong>PHP {{ $phpVersion }}</strong> {{ trans('home.hero.stats.runtime') }}</span>
+                    <span class="ace-stat-chip"><strong>v{{ $version }}</strong> {{ trans('home.hero.stats.framework') }}</span>
+                    <span class="ace-stat-chip"><strong>{{ trans('home.hero.stats.zero_npm_label') }}</strong> {{ trans('home.hero.stats.zero_npm_text') }}</span>
+                    <span class="ace-stat-chip"><strong>{{ trans('home.hero.stats.license_label') }}</strong> {{ trans('home.hero.stats.license_text') }}</span>
                 </div>
             </div>
         </section>
@@ -895,9 +953,9 @@
         <section class="ace-section" id="features">
             <div class="ace-container">
                 <div class="ace-section-head">
-                    <span class="ace-kicker">Built for developers</span>
-                    <h2>Everything you need to ship, without the bloat.</h2>
-                    <p>Convention-driven tooling and a clean layered architecture let you focus on features while Ace handles the plumbing.</p>
+                    <span class="ace-kicker">{{ trans('home.features.kicker') }}</span>
+                    <h2>{{ trans('home.features.heading') }}</h2>
+                    <p>{{ trans('home.features.subtitle') }}</p>
                 </div>
 
                 <div class="ace-feature-grid">
@@ -905,64 +963,64 @@
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><path d="M6 17V9a4 4 0 0 1 4-4h8"/><path d="m15 2 3 3-3 3"/></svg>
                         </div>
-                        <h3>Expressive routing</h3>
-                        <p>Clean GET, POST, PUT and DELETE routes, route groups, middleware, named URLs and API resources in <code>routes/</code>.</p>
+                        <h3>{{ trans('home.features.items.routing.title') }}</h3>
+                        <p>{{ html($rich('home.features.items.routing.text', [':routes' => 'routes/'])) }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
                         </div>
-                        <h3>ActiveRecord ORM</h3>
-                        <p>Models with relationships, casts, soft deletes, savepoint transactions and an enterprise QueryBuilder for real queries.</p>
+                        <h3>{{ trans('home.features.items.orm.title') }}</h3>
+                        <p>{{ trans('home.features.items.orm.text') }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
                         </div>
-                        <h3>Model-driven schema</h3>
-                        <p>Declare tables once with <code>defineSchema()</code>, compile to MySQL, SQLite or PostgreSQL and sync safely with <code>schema:check</code>.</p>
+                        <h3>{{ trans('home.features.items.schema.title') }}</h3>
+                        <p>{{ html($rich('home.features.items.schema.text', [':define_schema' => 'defineSchema()', ':schema_check' => 'schema:check'])) }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 7.7 8 9 4.6-1.3 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
                         </div>
-                        <h3>Policies &amp; Gate</h3>
-                        <p>Auto-discovered policies, <code>Gate::authorize()</code>, view directives and route middleware keep authorization in one place.</p>
+                        <h3>{{ trans('home.features.items.security.title') }}</h3>
+                        <p>{{ html($rich('home.features.items.security.text', [':gate_authorize' => 'Gate::authorize()'])) }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 20V9"/></svg>
                         </div>
-                        <h3>Blade-like templates</h3>
-                        <p>Layouts, sections, components with <code>@@props</code>, <code>@@push</code>/<code>@@stack</code> stacks, <code>$loop</code> metadata, <code>@@class</code>, <code>@@json</code> and a <code>php ace view:lint</code> checker.</p>
+                        <h3>{{ trans('home.features.items.views.title') }}</h3>
+                        <p>{{ html($rich('home.features.items.views.text', [':props' => '@props', ':push' => '@push', ':stack' => '@stack', ':loop' => '$loop', ':class' => '@class', ':json' => '@json', ':view_lint' => 'php ace view:lint'])) }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
                         </div>
-                        <h3>Built-in security</h3>
-                        <p>Web application firewall, CSRF protection, XSS sanitization, rate limiting, security headers and API key authentication.</p>
+                        <h3>{{ trans('home.features.items.shield.title') }}</h3>
+                        <p>{{ trans('home.features.items.shield.text') }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
                         </div>
-                        <h3>Queues &amp; payments</h3>
-                        <p>Background job queues and multi-gateway payments — Paystack, Flutterwave, Stripe, crypto — with idempotent webhooks.</p>
+                        <h3>{{ trans('home.features.items.queues.title') }}</h3>
+                        <p>{{ trans('home.features.items.queues.text') }}</p>
                     </article>
 
                     <article class="ace-feature">
                         <div class="ace-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3"/><path d="M12 15h5"/></svg>
                         </div>
-                        <h3>Developer CLI</h3>
-                        <p>Scaffold controllers, models, policies and migrations, run seeds, manage queues and inspect health with <code>php ace</code>.</p>
+                        <h3>{{ trans('home.features.items.cli.title') }}</h3>
+                        <p>{{ html($rich('home.features.items.cli.text', [':php_ace' => 'php ace'])) }}</p>
                     </article>
                 </div>
             </div>
@@ -971,44 +1029,44 @@
         <section class="ace-section" id="architecture">
             <div class="ace-container">
                 <div class="ace-section-head">
-                    <span class="ace-kicker">Clean architecture</span>
-                    <h2>A predictable request lifecycle.</h2>
-                    <p>Controllers stay thin, business logic lives in services, and every database query belongs to a repository.</p>
+                    <span class="ace-kicker">{{ trans('home.architecture.kicker') }}</span>
+                    <h2>{{ trans('home.architecture.heading') }}</h2>
+                    <p>{{ trans('home.architecture.subtitle') }}</p>
                 </div>
 
                 <div class="ace-arch-panel">
-                    <div class="ace-flow" role="list" aria-label="Request lifecycle">
-                        <div class="ace-flow-step is-accent" role="listitem"><span class="ace-flow-num">01</span>Request</div>
+                    <div class="ace-flow" role="list" aria-label="{{ trans('home.architecture.flow_aria') }}">
+                        <div class="ace-flow-step is-accent" role="listitem"><span class="ace-flow-num">01</span>{{ trans('home.architecture.steps.request') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">02</span>Router</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">02</span>{{ trans('home.architecture.steps.router') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">03</span>Middleware</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">03</span>{{ trans('home.architecture.steps.middleware') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">04</span>Controller</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">04</span>{{ trans('home.architecture.steps.controller') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">05</span>FormRequest</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">05</span>{{ trans('home.architecture.steps.form_request') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">06</span>Service</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">06</span>{{ trans('home.architecture.steps.service') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">07</span>Repository</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">07</span>{{ trans('home.architecture.steps.repository') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">08</span>Model</div>
+                        <div class="ace-flow-step" role="listitem"><span class="ace-flow-num">08</span>{{ trans('home.architecture.steps.model') }}</div>
                         <span class="ace-flow-arrow" aria-hidden="true">→</span>
-                        <div class="ace-flow-step is-accent" role="listitem"><span class="ace-flow-num">09</span>Response</div>
+                        <div class="ace-flow-step is-accent" role="listitem"><span class="ace-flow-num">09</span>{{ trans('home.architecture.steps.response') }}</div>
                     </div>
 
                     <div class="ace-layer-grid">
                         <div class="ace-layer">
-                            <h4>Controllers orchestrate</h4>
-                            <p>Validate with FormRequests, authorize with Policies or Gate, and delegate work to services.</p>
+                            <h4>{{ trans('home.architecture.layers.controllers.title') }}</h4>
+                            <p>{{ trans('home.architecture.layers.controllers.text') }}</p>
                         </div>
                         <div class="ace-layer">
-                            <h4>Services own logic</h4>
-                            <p>Reusable workflows and calculations live in <code>app/Services</code> — no SQL, no rendering.</p>
+                            <h4>{{ trans('home.architecture.layers.services.title') }}</h4>
+                            <p>{{ html($rich('home.architecture.layers.services.text', [':services' => 'app/Services'])) }}</p>
                         </div>
                         <div class="ace-layer">
-                            <h4>Repositories own data</h4>
-                            <p>All queries and persistence live in <code>app/Repositories</code>, returning models and collections.</p>
+                            <h4>{{ trans('home.architecture.layers.repositories.title') }}</h4>
+                            <p>{{ html($rich('home.architecture.layers.repositories.text', [':repositories' => 'app/Repositories'])) }}</p>
                         </div>
                     </div>
                 </div>
@@ -1018,22 +1076,22 @@
         <section class="ace-section" id="quickstart">
             <div class="ace-container">
                 <div class="ace-section-head">
-                    <span class="ace-kicker">Quick start</span>
-                    <h2>From zero to running in minutes.</h2>
-                    <p>Scaffold a project, connect your database, migrate and serve — four steps and you are building.</p>
+                    <span class="ace-kicker">{{ trans('home.quickstart.kicker') }}</span>
+                    <h2>{{ trans('home.quickstart.heading') }}</h2>
+                    <p>{{ trans('home.quickstart.subtitle') }}</p>
                 </div>
 
                 <div class="ace-steps">
                     <article class="ace-step">
                         <div class="ace-step-head">
                             <span class="ace-step-num">1</span>
-                            <h3>Create the project</h3>
+                            <h3>{{ trans('home.quickstart.steps.create.title') }}</h3>
                         </div>
-                        <p>Scaffold a fresh Ace application with Composer.</p>
+                        <p>{{ trans('home.quickstart.steps.create.text') }}</p>
                         <div class="ace-code-panel">
                             <div class="ace-code-top">
                                 <span class="ace-code-label">bash</span>
-                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-1">Copy</button>
+                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-1" data-copied="{{ trans('home.copied') }}">{{ trans('home.copy') }}</button>
                             </div>
 <pre class="ace-code-block" id="qs-1">composer create-project acex/ace-framework my-app
 cd my-app</pre>
@@ -1043,13 +1101,13 @@ cd my-app</pre>
                     <article class="ace-step">
                         <div class="ace-step-head">
                             <span class="ace-step-num">2</span>
-                            <h3>Configure environment</h3>
+                            <h3>{{ trans('home.quickstart.steps.env.title') }}</h3>
                         </div>
-                        <p>Copy <code>.env.example</code> to <code>.env</code> and set your database credentials.</p>
+                        <p>{{ html($rich('home.quickstart.steps.env.text', [':env_example' => '.env.example', ':env' => '.env'])) }}</p>
                         <div class="ace-code-panel">
                             <div class="ace-code-top">
                                 <span class="ace-code-label">bash</span>
-                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-2">Copy</button>
+                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-2" data-copied="{{ trans('home.copied') }}">{{ trans('home.copy') }}</button>
                             </div>
 <pre class="ace-code-block" id="qs-2">cp .env.example .env</pre>
                         </div>
@@ -1058,13 +1116,13 @@ cd my-app</pre>
                     <article class="ace-step">
                         <div class="ace-step-head">
                             <span class="ace-step-num">3</span>
-                            <h3>Migrate &amp; sync schema</h3>
+                            <h3>{{ trans('home.quickstart.steps.migrate.title') }}</h3>
                         </div>
-                        <p>Run pending migrations, or create missing tables and indexes from model schemas.</p>
+                        <p>{{ trans('home.quickstart.steps.migrate.text') }}</p>
                         <div class="ace-code-panel">
                             <div class="ace-code-top">
                                 <span class="ace-code-label">bash</span>
-                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-3">Copy</button>
+                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-3" data-copied="{{ trans('home.copied') }}">{{ trans('home.copy') }}</button>
                             </div>
 <pre class="ace-code-block" id="qs-3">php ace migrate
 php ace schema:sync</pre>
@@ -1074,13 +1132,13 @@ php ace schema:sync</pre>
                     <article class="ace-step">
                         <div class="ace-step-head">
                             <span class="ace-step-num">4</span>
-                            <h3>Start building</h3>
+                            <h3>{{ trans('home.quickstart.steps.serve.title') }}</h3>
                         </div>
-                        <p>Launch the development server and open <code>http://localhost:8000</code>.</p>
+                        <p>{{ html($rich('home.quickstart.steps.serve.text', [':localhost' => 'http://localhost:8000'])) }}</p>
                         <div class="ace-code-panel">
                             <div class="ace-code-top">
                                 <span class="ace-code-label">bash</span>
-                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-4">Copy</button>
+                                <button class="ace-copy-btn" type="button" data-copy-target="#qs-4" data-copied="{{ trans('home.copied') }}">{{ trans('home.copy') }}</button>
                             </div>
 <pre class="ace-code-block" id="qs-4">php ace serve</pre>
                         </div>
@@ -1092,67 +1150,67 @@ php ace schema:sync</pre>
         <section class="ace-section" id="cli">
             <div class="ace-container">
                 <div class="ace-section-head">
-                    <span class="ace-kicker">Command line</span>
-                    <h2>A CLI that does the busywork.</h2>
-                    <p>Generate code, manage the database, inspect health and work with jobs from one runner: <code>php ace</code>.</p>
+                    <span class="ace-kicker">{{ trans('home.cli.kicker') }}</span>
+                    <h2>{{ trans('home.cli.heading') }}</h2>
+                    <p>{{ html($rich('home.cli.subtitle', [':php_ace' => 'php ace'])) }}</p>
                 </div>
 
                 <div class="ace-cli-grid">
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace serve</code>
-                        <span class="ace-cli-desc">Start the local development server</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.serve') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace make:controller Post</code>
-                        <span class="ace-cli-desc">Generate a controller class</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.make_controller') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace make:model Post</code>
-                        <span class="ace-cli-desc">Generate a model with a schema definition</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.make_model') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace make:policy Post</code>
-                        <span class="ace-cli-desc">Generate a policy class</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.make_policy') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace make:migration create_posts</code>
-                        <span class="ace-cli-desc">Generate a database migration</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.make_migration') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace migrate</code>
-                        <span class="ace-cli-desc">Run pending database migrations</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.migrate') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace schema:check</code>
-                        <span class="ace-cli-desc">Compare the live database to model schemas</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.schema_check') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace schema:sync</code>
-                        <span class="ace-cli-desc">Create missing tables, columns and indexes</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.schema_sync') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace route:list</code>
-                        <span class="ace-cli-desc">List registered routes, including implicit HEAD support</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.route_list') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace view:lint</code>
-                        <span class="ace-cli-desc">Lint view templates for unbalanced directives</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.view_lint') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace queue:work</code>
-                        <span class="ace-cli-desc">Process background jobs</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.queue_work') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace health</code>
-                        <span class="ace-cli-desc">Check environment, storage and database</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.health') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace tinker</code>
-                        <span class="ace-cli-desc">Open the interactive REPL console</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.tinker') }}</span>
                     </div>
                     <div class="ace-cli-item">
                         <code class="ace-cli-cmd">php ace down</code>
-                        <span class="ace-cli-desc">Put the application into maintenance mode</span>
+                        <span class="ace-cli-desc">{{ trans('home.cli.commands.down') }}</span>
                     </div>
                 </div>
             </div>
@@ -1161,12 +1219,12 @@ php ace schema:sync</pre>
         <section class="ace-cta">
             <div class="ace-container">
                 <div class="ace-cta-box">
-                    <span class="ace-kicker">Ready when you are</span>
-                    <h2>Build your next PHP application with Ace.</h2>
-                    <p>Clean architecture, batteries included and zero npm. Get started in less than a minute.</p>
+                    <span class="ace-kicker">{{ trans('home.cta.kicker') }}</span>
+                    <h2>{{ trans('home.cta.heading') }}</h2>
+                    <p>{{ trans('home.cta.subtitle') }}</p>
                     <div class="ace-hero-actions">
-                        <a class="ace-btn ace-btn-primary" href="#quickstart">Get started</a>
-                        <a class="ace-btn ace-btn-ghost" href="https://github.com/themavericknatti/ace-framework" target="_blank" rel="noopener">View on GitHub</a>
+                        <a class="ace-btn ace-btn-primary" href="#quickstart">{{ trans('home.cta.primary') }}</a>
+                        <a class="ace-btn ace-btn-ghost" href="https://github.com/themavericknatti/ace-framework" target="_blank" rel="noopener">{{ trans('home.cta.secondary') }}</a>
                     </div>
                 </div>
             </div>
@@ -1175,12 +1233,12 @@ php ace schema:sync</pre>
 
     <footer class="ace-footer">
         <div class="ace-container ace-footer-inner">
-            <span>Ace PHP MVC Framework <strong>v{{ $version }}</strong> · MIT License</span>
-            <nav class="ace-footer-links" aria-label="Footer">
-                <a href="https://github.com/themavericknatti/ace-framework/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a>
-                <a href="https://github.com/themavericknatti/ace-framework/blob/main/how-to-upload.md" target="_blank" rel="noopener">Deployment</a>
+            <span>Ace PHP MVC Framework <strong>v{{ $version }}</strong> · {{ trans('home.footer.license') }}</span>
+            <nav class="ace-footer-links" aria-label="{{ trans('home.footer_aria') }}">
+                <a href="https://github.com/themavericknatti/ace-framework/blob/main/GUIDE.md" target="_blank" rel="noopener">{{ trans('home.footer.guide') }}</a>
+                <a href="https://github.com/themavericknatti/ace-framework/blob/main/how-to-upload.md" target="_blank" rel="noopener">{{ trans('home.footer.deployment') }}</a>
                 <a href="https://github.com/themavericknatti/ace" target="_blank" rel="noopener">acex/core</a>
-                <a href="/api/health" target="_blank" rel="noopener">API health</a>
+                <a href="/api/health" target="_blank" rel="noopener">{{ trans('home.footer.api_health') }}</a>
             </nav>
         </div>
     </footer>
@@ -1237,7 +1295,7 @@ php ace schema:sync</pre>
             var button = this;
             var original = button.textContent;
             var onCopied = function () {
-                button.textContent = 'Copied!';
+                button.textContent = button.getAttribute('data-copied') || 'Copied!';
                 button.classList.add('is-copied');
                 window.setTimeout(function () {
                     button.textContent = original;

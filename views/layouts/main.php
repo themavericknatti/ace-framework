@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ $locale ?? \Ace\Lang::getLocale() }}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#060a14" />
-    <meta name="description" content="@yield('description', 'Ace PHP MVC Framework - a fast, secure, zero-npm PHP framework for modern teams.')" />
-    <title>@yield('title', 'Ace PHP MVC Framework')</title>
+    <meta name="description" content="@yield('description', trans('home.meta_description'))" />
+    <title>@yield('title', trans('home.meta_title'))</title>
     @css
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
