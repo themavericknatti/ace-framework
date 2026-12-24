@@ -1,0 +1,276 @@
+{
+  "name": "Ace Vivid Light",
+  "type": "light",
+  "semanticHighlighting": true,
+  "colors": {
+    "focusBorder": "#4f46e580",
+    "foreground": "#0f172a",
+    "editor.background": "#f8fafc",
+    "editor.foreground": "#0f172a",
+    "editor.lineHighlightBackground": "#e2e8f055",
+    "editor.selectionBackground": "#6366f128",
+    "editor.findMatchBackground": "#facc1566",
+    "editor.wordHighlightBackground": "#0284c718",
+    "editorCursor.foreground": "#4f46e5",
+    "editorLineNumber.foreground": "#94a3b8",
+    "editorLineNumber.activeForeground": "#334155",
+    "editorIndentGuide.background1": "#e2e8f0",
+    "editorIndentGuide.activeBackground1": "#94a3b8",
+    "editorBracketMatch.background": "#6366f120",
+    "editorBracketMatch.border": "#4f46e5",
+    "editorError.foreground": "#e11d48",
+    "editorWarning.foreground": "#d97706",
+    "editorInfo.foreground": "#0284c7",
+    "activityBar.background": "#f1f5f9",
+    "activityBar.foreground": "#0f172a",
+    "activityBarBadge.background": "#4f46e5",
+    "activityBarBadge.foreground": "#ffffff",
+    "sideBar.background": "#f1f5f9",
+    "sideBar.foreground": "#334155",
+    "sideBar.border": "#e2e8f0",
+    "titleBar.activeBackground": "#f1f5f9",
+    "titleBar.activeForeground": "#0f172a",
+    "editorGroupHeader.tabsBackground": "#f1f5f9",
+    "tab.activeBackground": "#f8fafc",
+    "tab.activeForeground": "#0f172a",
+    "tab.activeBorderTop": "#4f46e5",
+    "tab.inactiveBackground": "#f1f5f9",
+    "tab.inactiveForeground": "#64748b",
+    "statusBar.background": "#f1f5f9",
+    "statusBar.foreground": "#475569",
+    "statusBar.border": "#e2e8f0",
+    "panel.background": "#f1f5f9",
+    "panel.border": "#e2e8f0"
+  },
+  "tokenColors": [
+    {
+      "name": "Ace Blade Comment",
+      "scope": [
+        "comment.block.ace",
+        "punctuation.definition.comment.begin.ace",
+        "punctuation.definition.comment.end.ace"
+      ],
+      "settings": {
+        "foreground": "#64748b",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Ace Comment Annotations",
+      "scope": "storage.type.class.todo.ace",
+      "settings": {
+        "foreground": "#b45309",
+        "fontStyle": "bold italic"
+      }
+    },
+    {
+      "name": "Ace Conditional Directives",
+      "scope": [
+        "keyword.control.conditional.ace",
+        "punctuation.definition.directive.conditional.ace"
+      ],
+      "settings": {
+        "foreground": "#a800b8",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Loop Directives",
+      "scope": [
+        "keyword.control.loop.ace",
+        "punctuation.definition.directive.loop.ace"
+      ],
+      "settings": {
+        "foreground": "#c84b00",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Layout & Section Directives",
+      "scope": [
+        "storage.type.directive.layout.ace",
+        "punctuation.definition.directive.layout.ace"
+      ],
+      "settings": {
+        "foreground": "#0050d8",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Component & Include Directives",
+      "scope": [
+        "entity.name.function.directive.component.ace",
+        "punctuation.definition.directive.component.ace"
+      ],
+      "settings": {
+        "foreground": "#387600",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Security, Auth & Validation Directives",
+      "scope": [
+        "support.class.directive.security.ace",
+        "punctuation.definition.directive.security.ace"
+      ],
+      "settings": {
+        "foreground": "#007a47",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Helper & Attribute Directives",
+      "scope": [
+        "entity.other.attribute-name.directive.helper.ace",
+        "punctuation.definition.directive.helper.ace"
+      ],
+      "settings": {
+        "foreground": "#006e8a",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Asset, CSS & Template Directives",
+      "scope": [
+        "support.function.directive.asset.ace",
+        "punctuation.definition.directive.asset.ace"
+      ],
+      "settings": {
+        "foreground": "#c20055",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace PHP & Verbatim Directives",
+      "scope": [
+        "keyword.other.directive.php.ace",
+        "punctuation.definition.directive.php.ace"
+      ],
+      "settings": {
+        "foreground": "#7a4f00",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Debug Directives",
+      "scope": [
+        "markup.bold.directive.debug.ace",
+        "punctuation.definition.directive.debug.ace"
+      ],
+      "settings": {
+        "foreground": "#c40028",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Escaped Echo Delimiters",
+      "scope": [
+        "punctuation.section.embedded.begin.ace.echo",
+        "punctuation.section.embedded.end.ace.echo"
+      ],
+      "settings": {
+        "foreground": "#946200",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Raw Echo Delimiters",
+      "scope": [
+        "punctuation.section.embedded.begin.ace.raw",
+        "punctuation.section.embedded.end.ace.raw"
+      ],
+      "settings": {
+        "foreground": "#d92600",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Ace Escaped Sequences",
+      "scope": [
+        "constant.character.escape.echo.ace",
+        "constant.character.escape.directive.ace"
+      ],
+      "settings": {
+        "foreground": "#475569",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Ace $loop Variable",
+      "scope": "variable.language.loop.ace",
+      "settings": {
+        "foreground": "#00796b",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Comments",
+      "scope": ["comment", "punctuation.definition.comment"],
+      "settings": {
+        "foreground": "#64748b",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Strings",
+      "scope": ["string", "punctuation.definition.string"],
+      "settings": {
+        "foreground": "#15803d"
+      }
+    },
+    {
+      "name": "Numbers & Constants",
+      "scope": ["constant.numeric", "constant.language", "support.constant"],
+      "settings": {
+        "foreground": "#c2410c"
+      }
+    },
+    {
+      "name": "Keywords",
+      "scope": ["keyword", "storage.type", "storage.modifier"],
+      "settings": {
+        "foreground": "#7c3aed"
+      }
+    },
+    {
+      "name": "Functions & Methods",
+      "scope": ["entity.name.function", "support.function"],
+      "settings": {
+        "foreground": "#b45309"
+      }
+    },
+    {
+      "name": "Classes & Types",
+      "scope": ["entity.name.class", "entity.name.type", "support.class"],
+      "settings": {
+        "foreground": "#0369a1"
+      }
+    },
+    {
+      "name": "PHP Variables",
+      "scope": [
+        "variable.other.php",
+        "variable.other.property.php",
+        "punctuation.definition.variable.php"
+      ],
+      "settings": {
+        "foreground": "#1e40af"
+      }
+    },
+    {
+      "name": "HTML Tags",
+      "scope": ["entity.name.tag.html", "entity.name.tag"],
+      "settings": {
+        "foreground": "#0369a1"
+      }
+    },
+    {
+      "name": "HTML Attributes",
+      "scope": "entity.other.attribute-name.html",
+      "settings": {
+        "foreground": "#4338ca",
+        "fontStyle": "italic"
+      }
+    }
+  ]
+}

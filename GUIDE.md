@@ -802,13 +802,14 @@ A lightweight extension lives in `tools/vscode-ace-blade/`:
 
 ```bash
 python tools/vscode-ace-blade/build_vsix.py
-code --install-extension tools/vscode-ace-blade/ace-blade-0.1.0.vsix
+code --install-extension tools/vscode-ace-blade/ace-blade-0.2.1.vsix --force
 ```
 
-- Colours Ace directives, `{{ }}` echoes, `{!! !!}` raw echoes, and `{{-- --}}` comments inside existing `views/**/*.php` files (injection grammar) while keeping PHP/HTML highlighting intact.
+- Multi-color syntax highlighting across 9 directive categories (conditional, loop, layout, component, security, helper, asset, PHP/verbatim, debug), distinct `{{ }}` vs raw `{!! !!}`/`{{{ }}}` delimiters, `$loop`, `{{-- --}}` comments, and `@@`/`@{{` escapes — including inside HTML attribute quotes and nested parentheses.
+- Bundled **Ace Vivid Dark** and **Ace Vivid Light** themes, plus theme-independent live color decorations (`aceBlade.colorfulDirectives`).
+- Smart formatter (`Shift+Alt+F`), folding ranges, matching directive highlighting, live unbalanced-directive diagnostics, hover docs, and full `@` autocomplete.
 - Adds a dedicated `ace-blade` language for `.ace` and `.ace.php` files.
-- Ships snippets for sections, loops, components, props, slots, stacks, conditional attributes, validation errors, authorization, forms, and `@dd`.
-- Provides indentation rules between opening/closing block directives.
+- Ships snippets for every Ace directive, echo, comment, and foldable region.
 
 ### Zero-NPM Custom CSS Frameworks (Tailwind & Bootstrap)
 

@@ -14,6 +14,7 @@ OUTPUT = ROOT / f"{PACKAGE['name']}-{PACKAGE['version']}.vsix"
 CONTENT_TYPES = """<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension=".json" ContentType="application/json"/>
+  <Default Extension=".js" ContentType="application/javascript"/>
   <Default Extension=".md" ContentType="text/markdown"/>
   <Default Extension=".vsixmanifest" ContentType="text/xml"/>
   <Default Extension=".xml" ContentType="text/xml"/>
@@ -53,6 +54,8 @@ MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
 
 INCLUDE = [
     "package.json",
+    "extension.js",
+    "ace-engine.js",
     "language-configuration.json",
     "README.md",
     "CHANGELOG.md",
@@ -60,6 +63,8 @@ INCLUDE = [
     "snippets/ace.json",
     "syntaxes/ace-blade.tmLanguage.json",
     "syntaxes/ace-injection.tmLanguage.json",
+    "themes/ace-vivid-dark-color-theme.json",
+    "themes/ace-vivid-light-color-theme.json",
 ]
 
 

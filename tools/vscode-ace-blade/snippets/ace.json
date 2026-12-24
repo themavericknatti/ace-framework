@@ -1,13 +1,23 @@
 {
   "@extends": {
     "prefix": "@extends",
-    "body": "@extends('layouts/main')",
+    "body": "@extends('${1:layouts/main}')",
     "description": "Extend a layout"
+  },
+  "@layout": {
+    "prefix": "@layout",
+    "body": "@layout('${1:layouts/main}')",
+    "description": "Extend a layout (alias for @extends)"
   },
   "@section": {
     "prefix": "@section",
     "body": "@section('${1:content}')\n    $0\n@endsection",
-    "description": "Define a view section"
+    "description": "Define a view section block"
+  },
+  "@section-inline": {
+    "prefix": "@sectioni",
+    "body": "@section('${1:title}', '${2:Page Title}')",
+    "description": "Define an inline view section"
   },
   "@yield": {
     "prefix": "@yield",
@@ -16,18 +26,28 @@
   },
   "@if": {
     "prefix": "@if",
-    "body": "@if(${1:condition})\n    $0\n@endif",
+    "body": "@if(${1:$condition})\n    $0\n@endif",
     "description": "If block"
   },
   "@ifelse": {
     "prefix": "@ifelse",
-    "body": "@if(${1:condition})\n    $2\n@else\n    $0\n@endif",
+    "body": "@if(${1:$condition})\n    $2\n@else\n    $0\n@endif",
     "description": "If/else block"
   },
   "@unless": {
     "prefix": "@unless",
-    "body": "@unless(${1:condition})\n    $0\n@endunless",
+    "body": "@unless(${1:$condition})\n    $0\n@endunless",
     "description": "Unless block"
+  },
+  "@isset": {
+    "prefix": "@isset",
+    "body": "@isset(${1:$variable})\n    $0\n@endisset",
+    "description": "Isset block"
+  },
+  "@empty": {
+    "prefix": "@empty",
+    "body": "@empty(${1:$variable})\n    $0\n@endempty",
+    "description": "Empty check block"
   },
   "@foreach": {
     "prefix": "@foreach",
@@ -39,6 +59,16 @@
     "body": "@forelse(${1:$items} as ${2:$item})\n    $3\n@empty\n    $0\n@endforelse",
     "description": "Foreach with empty state"
   },
+  "@for": {
+    "prefix": "@for",
+    "body": "@for(${1:$i = 0}; ${2:$i < $count}; ${3:$i++})\n    $0\n@endfor",
+    "description": "For loop"
+  },
+  "@while": {
+    "prefix": "@while",
+    "body": "@while(${1:$condition})\n    $0\n@endwhile",
+    "description": "While loop"
+  },
   "@switch": {
     "prefix": "@switch",
     "body": "@switch(${1:$value})\n    @case('${2:value}')\n        $3\n        @break\n    @default\n        $0\n@endswitch",
@@ -48,6 +78,31 @@
     "prefix": "@include",
     "body": "@include('${1:partials/card}', [${2}])",
     "description": "Include a partial"
+  },
+  "@includeIf": {
+    "prefix": "@includeIf",
+    "body": "@includeIf('${1:partials/optional}', [${2}])",
+    "description": "Include a partial if it exists"
+  },
+  "@includeFirst": {
+    "prefix": "@includeFirst",
+    "body": "@includeFirst(['${1:custom/view}', '${2:default/view}'], [${3}])",
+    "description": "Include the first view that exists"
+  },
+  "@includeWhen": {
+    "prefix": "@includeWhen",
+    "body": "@includeWhen(${1:$condition}, '${2:partials/card}', [${3}])",
+    "description": "Conditionally include a partial"
+  },
+  "@includeUnless": {
+    "prefix": "@includeUnless",
+    "body": "@includeUnless(${1:$condition}, '${2:partials/card}', [${3}])",
+    "description": "Include a partial unless condition is true"
+  },
+  "@each": {
+    "prefix": "@each",
+    "body": "@each('${1:partials/item}', ${2:$items}, '${3:item}', '${4:partials/empty}')",
+    "description": "Render a partial for each item in a collection"
   },
   "@component": {
     "prefix": "@component",
@@ -69,10 +124,65 @@
     "body": "@push('${1:scripts}')\n    $0\n@endpush",
     "description": "Push content to a layout stack"
   },
+  "@prepend": {
+    "prefix": "@prepend",
+    "body": "@prepend('${1:styles}')\n    $0\n@endprepend",
+    "description": "Prepend content to a layout stack"
+  },
+  "@stack": {
+    "prefix": "@stack",
+    "body": "@stack('${1:scripts}')",
+    "description": "Output pushed layout stack content"
+  },
   "@once": {
     "prefix": "@once",
     "body": "@once\n    $0\n@endonce",
     "description": "Render content only once"
+  },
+  "@auth": {
+    "prefix": "@auth",
+    "body": "@auth\n    $0\n@endauth",
+    "description": "Show content to authenticated users only"
+  },
+  "@guest": {
+    "prefix": "@guest",
+    "body": "@guest\n    $0\n@endguest",
+    "description": "Show content to guests only"
+  },
+  "@can": {
+    "prefix": "@can",
+    "body": "@can('${1:update}', ${2:$model})\n    $0\n@endcan",
+    "description": "Authorization check"
+  },
+  "@cannot": {
+    "prefix": "@cannot",
+    "body": "@cannot('${1:delete}', ${2:$model})\n    $0\n@endcannot",
+    "description": "Inverse authorization check"
+  },
+  "@canany": {
+    "prefix": "@canany",
+    "body": "@canany(['${1:update}', '${2:delete}'], ${3:$model})\n    $0\n@endcanany",
+    "description": "Check if user has any listed ability"
+  },
+  "@env": {
+    "prefix": "@env",
+    "body": "@env('${1:development}')\n    $0\n@endenv",
+    "description": "Render content for specific environment(s)"
+  },
+  "@production": {
+    "prefix": "@production",
+    "body": "@production\n    $0\n@endproduction",
+    "description": "Render content only in production"
+  },
+  "@session": {
+    "prefix": "@session",
+    "body": "@session('${1:status}')\n    <p>{{ $value }}</p>\n@endsession",
+    "description": "Display a session flash message"
+  },
+  "@error": {
+    "prefix": "@error",
+    "body": "@error('${1:field}')\n    <p class=\"error\">{{ $message }}</p>\n@enderror",
+    "description": "Display a validation error"
   },
   "@class": {
     "prefix": "@class",
@@ -89,15 +199,65 @@
     "body": "@json(${1:$data})",
     "description": "Safely JSON-encode data for scripts"
   },
-  "@error": {
-    "prefix": "@error",
-    "body": "@error('${1:field}')\n    <p class=\"error\">{{ $message }}</p>\n@enderror",
-    "description": "Display a validation error"
+  "@checked": {
+    "prefix": "@checked",
+    "body": "@checked(${1:$condition})",
+    "description": "Conditionally emit checked attribute"
   },
-  "@can": {
-    "prefix": "@can",
-    "body": "@can('${1:update}', ${2:$model})\n    $0\n@endcan",
-    "description": "Authorization check"
+  "@selected": {
+    "prefix": "@selected",
+    "body": "@selected(${1:$condition})",
+    "description": "Conditionally emit selected attribute"
+  },
+  "@disabled": {
+    "prefix": "@disabled",
+    "body": "@disabled(${1:$condition})",
+    "description": "Conditionally emit disabled attribute"
+  },
+  "@readonly": {
+    "prefix": "@readonly",
+    "body": "@readonly(${1:$condition})",
+    "description": "Conditionally emit readonly attribute"
+  },
+  "@required": {
+    "prefix": "@required",
+    "body": "@required(${1:$condition})",
+    "description": "Conditionally emit required attribute"
+  },
+  "@url": {
+    "prefix": "@url",
+    "body": "@url(${1:route('home')})",
+    "description": "Safe sanitized URL output"
+  },
+  "@lang": {
+    "prefix": "@lang",
+    "body": "@lang('${1:messages.welcome}')",
+    "description": "Localized translation string"
+  },
+  "@paginate": {
+    "prefix": "@paginate",
+    "body": "@paginate(${1:$paginator})",
+    "description": "Render pagination links"
+  },
+  "@vite": {
+    "prefix": "@vite",
+    "body": "@vite('${1:resources/js/app.js}')",
+    "description": "Inject Vite asset tags"
+  },
+  "@viteReactRefresh": {
+    "prefix": "@viteReactRefresh",
+    "body": "@viteReactRefresh",
+    "description": "React Fast Refresh preamble for Vite dev"
+  },
+  "@template": {
+    "prefix": "@template",
+    "body": "@template('${1:premium}')\n    $0\n@endtemplate",
+    "description": "Render block only for active template"
+  },
+  "@templateAsset": {
+    "prefix": "@templateAsset",
+    "body": "@templateAsset('${1:css/theme.css}')",
+    "description": "Asset URL for active template"
   },
   "@csrf": {
     "prefix": "@csrf",
@@ -111,7 +271,7 @@
   },
   "@form": {
     "prefix": "@form",
-    "body": "<form method=\"POST\" action=\"${1:@url(route('${2:home}'))}\">\n    @csrf\n    $0\n</form>",
+    "body": "<form method=\"POST\" action=\"@url(route('${1:home}'))\">\n    @csrf\n    $0\n</form>",
     "description": "POST form with CSRF"
   },
   "@php": {
@@ -119,9 +279,39 @@
     "body": "@php\n    $0\n@endphp",
     "description": "PHP block"
   },
+  "@verbatim": {
+    "prefix": "@verbatim",
+    "body": "@verbatim\n    $0\n@endverbatim",
+    "description": "Raw uncompiled template block"
+  },
   "@dd": {
     "prefix": "@dd",
     "body": "@dd(${1:$value})",
     "description": "Dump and die (Ace debug UI)"
+  },
+  "@dump": {
+    "prefix": "@dump",
+    "body": "@dump(${1:$value})",
+    "description": "Dump variable (Ace debug UI)"
+  },
+  "Ace Echo": {
+    "prefix": "{{",
+    "body": "{{ ${1:$variable} }}",
+    "description": "Escaped Ace echo"
+  },
+  "Ace Raw Echo": {
+    "prefix": "{!!",
+    "body": "{!! ${1:$html} !!}",
+    "description": "Raw unescaped Ace echo"
+  },
+  "Ace Comment": {
+    "prefix": "{{--",
+    "body": "{{-- ${1:comment} --}}",
+    "description": "Ace template comment"
+  },
+  "Ace Region": {
+    "prefix": "@region",
+    "body": "{{-- #region ${1:Section} --}}\n$0\n{{-- #endregion --}}",
+    "description": "Foldable comment region"
   }
 }

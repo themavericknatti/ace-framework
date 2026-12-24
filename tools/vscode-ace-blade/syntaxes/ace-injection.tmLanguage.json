@@ -1,72 +1,423 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "scopeName": "ace.directives.injection",
-  "injectionSelector": "L:text.html.php -comment -string, L:text.html.ace-blade -comment -string",
+  "injectionSelector": "L:text.html.php -comment -string -meta.embedded.block.php -source.php, L:text.html.php string.quoted.double.html, L:text.html.php string.quoted.single.html, L:text.html.ace-blade -comment -string -meta.embedded.block.php -source.php, L:text.html.ace-blade string.quoted.double.html, L:text.html.ace-blade string.quoted.single.html",
   "patterns": [
-    { "include": "#blade-comment" },
-    { "include": "#raw-echo" },
-    { "include": "#escaped-echo" },
-    { "include": "#directive-with-args" },
-    { "include": "#directive-plain" }
+    { "include": "#ace-comment" },
+    { "include": "#ace-escape-echo" },
+    { "include": "#ace-escape-at" },
+    { "include": "#ace-verbatim" },
+    { "include": "#ace-php-inline" },
+    { "include": "#ace-php-block" },
+    { "include": "#ace-raw-echo-bang" },
+    { "include": "#ace-raw-echo-triple" },
+    { "include": "#ace-escaped-echo" },
+    { "include": "#ace-directives" }
   ],
   "repository": {
-    "blade-comment": {
+    "ace-comment": {
       "name": "comment.block.ace",
       "begin": "\\{\\{--",
-      "end": "--\\}\\}"
+      "end": "--\\}\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.begin.ace" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.comment.end.ace" }
+      },
+      "patterns": [
+        {
+          "name": "storage.type.class.todo.ace",
+          "match": "\\b(TODO|FIXME|NOTE|HACK|WARN|WARNING|BUG|XXX)\\b:?"
+        }
+      ]
     },
-    "raw-echo": {
+    "ace-escape-echo": {
+      "name": "constant.character.escape.echo.ace",
+      "match": "@\\{\\{"
+    },
+    "ace-escape-at": {
+      "name": "constant.character.escape.directive.ace",
+      "match": "@@[A-Za-z_]*"
+    },
+    "ace-verbatim": {
+      "name": "meta.embedded.block.verbatim.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(verbatim)\\b",
+      "end": "(?<![A-Za-z0-9_@])(@)(endverbatim)\\b",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.php.ace" },
+        "2": { "name": "keyword.other.directive.php.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.directive.php.ace" },
+        "2": { "name": "keyword.other.directive.php.ace" }
+      },
+      "contentName": "markup.raw.verbatim.ace"
+    },
+    "ace-php-inline": {
+      "name": "meta.directive.php.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(php)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.php.ace" },
+        "2": { "name": "keyword.other.directive.php.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "source.php",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "ace-php-block": {
+      "name": "meta.embedded.block.php.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(php)\\b(?!\\s*\\()",
+      "end": "(?<![A-Za-z0-9_@])(@)(endphp)\\b",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.php.ace" },
+        "2": { "name": "keyword.other.directive.php.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.directive.php.ace" },
+        "2": { "name": "keyword.other.directive.php.ace" }
+      },
+      "contentName": "source.php",
+      "patterns": [
+        { "include": "source.php" }
+      ]
+    },
+    "ace-raw-echo-bang": {
       "name": "meta.embedded.ace.raw",
       "begin": "\\{!!",
       "end": "!!\\}",
       "beginCaptures": {
-        "0": { "name": "punctuation.section.embedded.begin.ace" }
+        "0": { "name": "punctuation.section.embedded.begin.ace.raw" }
       },
       "endCaptures": {
-        "0": { "name": "punctuation.section.embedded.end.ace" }
+        "0": { "name": "punctuation.section.embedded.end.ace.raw" }
       },
       "contentName": "source.php",
       "patterns": [
-        { "include": "source.php" }
+        { "include": "#ace-echo-content" }
       ]
     },
-    "escaped-echo": {
+    "ace-raw-echo-triple": {
+      "name": "meta.embedded.ace.raw.legacy",
+      "begin": "\\{\\{\\{",
+      "end": "\\}\\}\\}",
+      "beginCaptures": {
+        "0": { "name": "punctuation.section.embedded.begin.ace.raw" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.section.embedded.end.ace.raw" }
+      },
+      "contentName": "source.php",
+      "patterns": [
+        { "include": "#ace-echo-content" }
+      ]
+    },
+    "ace-escaped-echo": {
       "name": "meta.embedded.ace.echo",
       "begin": "\\{\\{",
       "end": "\\}\\}",
       "beginCaptures": {
-        "0": { "name": "punctuation.section.embedded.begin.ace" }
+        "0": { "name": "punctuation.section.embedded.begin.ace.echo" }
       },
       "endCaptures": {
-        "0": { "name": "punctuation.section.embedded.end.ace" }
+        "0": { "name": "punctuation.section.embedded.end.ace.echo" }
       },
       "contentName": "source.php",
       "patterns": [
+        { "include": "#ace-echo-content" }
+      ]
+    },
+    "ace-echo-content": {
+      "patterns": [
+        {
+          "name": "variable.language.loop.ace",
+          "match": "\\$loop\\b"
+        },
+        { "include": "#php-brace-content" },
         { "include": "source.php" }
       ]
     },
-    "directive-with-args": {
-      "name": "meta.directive.ace",
-      "begin": "(@)(if|elseif|unless|isset|empty|can|cannot|canany|env|foreach|forelse|for|while|switch|case|extends|layout|section|yield|includeIf|includeWhen|includeUnless|include|each|component|slot|push|prepend|stack|props|class|style|json|checked|selected|disabled|readonly|required|method|vite|css|paginate|url|session|error|templateAsset|template|dd|dump)\\s*(\\()",
+    "php-brace-content": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.php",
+          "begin": "'",
+          "end": "'",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.php" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.php" } },
+          "patterns": [
+            { "name": "constant.character.escape.php", "match": "\\\\['\\\\]" }
+          ]
+        },
+        {
+          "name": "string.quoted.double.php",
+          "begin": "\"",
+          "end": "\"",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.php" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.php" } },
+          "patterns": [
+            { "name": "constant.character.escape.php", "match": "\\\\." },
+            { "include": "source.php#interpolation" }
+          ]
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": { "0": { "name": "punctuation.section.scope.begin.php" } },
+          "endCaptures": { "0": { "name": "punctuation.section.scope.end.php" } },
+          "patterns": [
+            { "include": "#ace-echo-content" }
+          ]
+        }
+      ]
+    },
+    "php-paren-content": {
+      "patterns": [
+        {
+          "name": "variable.language.loop.ace",
+          "match": "\\$loop\\b"
+        },
+        {
+          "name": "string.quoted.single.php",
+          "begin": "'",
+          "end": "'",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.php" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.php" } },
+          "patterns": [
+            { "name": "constant.character.escape.php", "match": "\\\\['\\\\]" }
+          ]
+        },
+        {
+          "name": "string.quoted.double.php",
+          "begin": "\"",
+          "end": "\"",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.php" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.php" } },
+          "patterns": [
+            { "name": "constant.character.escape.php", "match": "\\\\." },
+            { "include": "source.php#interpolation" }
+          ]
+        },
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "beginCaptures": { "0": { "name": "punctuation.section.arguments.begin.php" } },
+          "endCaptures": { "0": { "name": "punctuation.section.arguments.end.php" } },
+          "patterns": [
+            { "include": "#php-paren-content" }
+          ]
+        },
+        { "include": "source.php" }
+      ]
+    },
+    "ace-directives": {
+      "patterns": [
+        { "include": "#directive-conditional-args" },
+        { "include": "#directive-conditional-plain" },
+        { "include": "#directive-loop-args" },
+        { "include": "#directive-loop-plain" },
+        { "include": "#directive-layout-args" },
+        { "include": "#directive-layout-plain" },
+        { "include": "#directive-component-args" },
+        { "include": "#directive-component-plain" },
+        { "include": "#directive-security-args" },
+        { "include": "#directive-security-plain" },
+        { "include": "#directive-helper-args" },
+        { "include": "#directive-asset-args" },
+        { "include": "#directive-asset-plain" },
+        { "include": "#directive-debug-args" },
+        { "include": "#directive-debug-plain" }
+      ]
+    },
+    "directive-conditional-args": {
+      "name": "meta.directive.conditional.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(if|elseif|unless|isset|empty|switch|case)\\s*(\\()",
+      "end": "(\\))",
       "beginCaptures": {
-        "1": { "name": "punctuation.definition.directive.ace" },
-        "2": { "name": "keyword.control.directive.ace" },
+        "1": { "name": "punctuation.definition.directive.conditional.ace" },
+        "2": { "name": "keyword.control.conditional.ace" },
         "3": { "name": "punctuation.section.arguments.begin.ace" }
       },
-      "end": "(\\))",
       "endCaptures": {
         "1": { "name": "punctuation.section.arguments.end.ace" }
       },
       "contentName": "meta.embedded.arguments.ace",
       "patterns": [
-        { "include": "source.php" }
+        { "include": "#php-paren-content" }
       ]
     },
-    "directive-plain": {
-      "name": "keyword.control.directive.ace",
-      "match": "(@)(else|endif|endunless|endisset|endempty|endauth|endguest|endcan|endcannot|endcanany|endenv|endproduction|endforeach|endforelse|endfor|endwhile|endswitch|endsection|stop|show|append|overwrite|endcomponent|endslot|endpush|endprepend|endonce|enderror|endsession|endtemplate|auth|guest|production|csrf|toasts|tailwind|bootstrapCss|bootstrapJs|bootstrap|css|activeTemplate|dd|dump|once|break|continue|default)\\b",
+    "directive-conditional-plain": {
+      "name": "keyword.control.conditional.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(else|endif|endunless|endisset|endempty|endswitch|default)\\b(?!\\s*\\()",
       "captures": {
-        "1": { "name": "punctuation.definition.directive.ace" }
+        "1": { "name": "punctuation.definition.directive.conditional.ace" }
+      }
+    },
+    "directive-loop-args": {
+      "name": "meta.directive.loop.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(foreach|forelse|for|while|break|continue)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.loop.ace" },
+        "2": { "name": "keyword.control.loop.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-loop-plain": {
+      "name": "keyword.control.loop.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(endforeach|endforelse|endfor|endwhile|break|continue|empty)\\b(?!\\s*\\()",
+      "captures": {
+        "1": { "name": "punctuation.definition.directive.loop.ace" }
+      }
+    },
+    "directive-layout-args": {
+      "name": "meta.directive.layout.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(extends|layout|section|yield|push|prepend|stack)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.layout.ace" },
+        "2": { "name": "storage.type.directive.layout.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-layout-plain": {
+      "name": "storage.type.directive.layout.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(endsection|stop|show|append|overwrite|endpush|endprepend|once|endonce)\\b",
+      "captures": {
+        "1": { "name": "punctuation.definition.directive.layout.ace" }
+      }
+    },
+    "directive-component-args": {
+      "name": "meta.directive.component.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(includeIf|includeFirst|includeWhen|includeUnless|include|each|component|slot|props)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.component.ace" },
+        "2": { "name": "entity.name.function.directive.component.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-component-plain": {
+      "name": "entity.name.function.directive.component.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(endcomponent|endslot)\\b",
+      "captures": {
+        "1": { "name": "punctuation.definition.directive.component.ace" }
+      }
+    },
+    "directive-security-args": {
+      "name": "meta.directive.security.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(canany|cannot|can|env|method|session|error)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.security.ace" },
+        "2": { "name": "support.class.directive.security.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-security-plain": {
+      "name": "support.class.directive.security.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(endauth|endguest|endcanany|endcannot|endcan|endenv|endproduction|endsession|enderror|auth|guest|production|csrf)\\b",
+      "captures": {
+        "1": { "name": "punctuation.definition.directive.security.ace" }
+      }
+    },
+    "directive-helper-args": {
+      "name": "meta.directive.helper.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(class|style|json|checked|selected|disabled|readonly|required|url|lang|paginate)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.helper.ace" },
+        "2": { "name": "entity.other.attribute-name.directive.helper.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-asset-args": {
+      "name": "meta.directive.asset.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(viteReactRefresh|vite|css|templateAsset|template)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.asset.ace" },
+        "2": { "name": "support.function.directive.asset.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-asset-plain": {
+      "name": "support.function.directive.asset.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(viteReactRefresh|vite|toasts|tailwind|bootstrapCss|bootstrapJs|bootstrap|css|activeTemplate|endtemplate)\\b(?!\\s*\\()",
+      "captures": {
+        "1": { "name": "punctuation.definition.directive.asset.ace" }
+      }
+    },
+    "directive-debug-args": {
+      "name": "meta.directive.debug.ace",
+      "begin": "(?<![A-Za-z0-9_@])(@)(dd|dump)\\s*(\\()",
+      "end": "(\\))",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.directive.debug.ace" },
+        "2": { "name": "markup.bold.directive.debug.ace" },
+        "3": { "name": "punctuation.section.arguments.begin.ace" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.arguments.end.ace" }
+      },
+      "contentName": "meta.embedded.arguments.ace",
+      "patterns": [
+        { "include": "#php-paren-content" }
+      ]
+    },
+    "directive-debug-plain": {
+      "name": "markup.bold.directive.debug.ace",
+      "match": "(?<![A-Za-z0-9_@])(@)(dd|dump)\\b(?!\\s*\\()",
+      "captures": {
+        "1": { "name": "punctuation.definition.directive.debug.ace" }
       }
     }
   }

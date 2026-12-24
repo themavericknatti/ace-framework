@@ -5,7 +5,10 @@
   "brackets": [
     ["{", "}"],
     ["[", "]"],
-    ["(", ")"]
+    ["(", ")"],
+    ["{{", "}}"],
+    ["{!!", "!!}"],
+    ["{{--", "--}}"]
   ],
   "autoClosingPairs": [
     { "open": "{", "close": "}" },
@@ -14,6 +17,7 @@
     { "open": "\"", "close": "\"", "notIn": ["string"] },
     { "open": "'", "close": "'", "notIn": ["string"] },
     { "open": "{{", "close": "}}" },
+    { "open": "{{{", "close": "}}}" },
     { "open": "{!!", "close": "!!}" },
     { "open": "{{--", "close": "--}}" }
   ],
@@ -23,13 +27,27 @@
     ["(", ")"],
     ["\"", "\""],
     ["'", "'"],
-    ["`", "`"]
+    ["`", "`"],
+    ["{{", "}}"],
+    ["{!!", "!!}"]
   ],
-  "wordPattern": "(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\@\\#\\%\\^\\&\\*\\(\\)\\-\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\?\\s]+)",
+  "colorizedBracketPairs": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"]
+  ],
+  "wordPattern": "(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\#\\%\\^\\&\\*\\(\\)\\-\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\?\\s]+)",
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*@(if|elseif|else|unless|foreach|forelse|for|while|switch|case|default|section|component|slot|push|prepend|once|error|session|auth|guest|can|cannot|canany|env|production|isset|empty|php|verbatim|template)\\b[^@]*$",
-    "decreaseIndentPattern": "^\\s*@(endif|endunless|endforeach|endforelse|endfor|endwhile|endswitch|endsection|endcomponent|endslot|endpush|endprepend|endonce|enderror|endsession|endauth|endguest|endcan|endcannot|endcanany|endenv|endproduction|endisset|endempty|endphp|endverbatim|endtemplate)\\b|^\\s*@(else|elseif|case|default|empty)\\b"
+    "increaseIndentPattern": "^\\s*@(if|elseif|else|unless|foreach|forelse|for|while|switch|case|default|section|component|slot|push|prepend|once|error|session|auth|guest|can|cannot|canany|env|production|isset|empty|php|verbatim|template)\\b(?![^@]*@end\\w+)[^@]*$",
+    "decreaseIndentPattern": "^\\s*@(endif|endunless|endforeach|endforelse|endfor|endwhile|endswitch|endsection|stop|show|append|overwrite|endcomponent|endslot|endpush|endprepend|endonce|enderror|endsession|endauth|endguest|endcan|endcannot|endcanany|endenv|endproduction|endisset|endempty|endphp|endverbatim|endtemplate)\\b|^\\s*@(else|elseif|case|default|empty)\\b"
   },
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*@(if|unless|foreach|forelse|for|while|switch|section|component|slot|push|prepend|once|error|session|auth|guest|can|cannot|canany|env|production|isset|empty|php|verbatim|template)\\b.*$",
+      "afterText": "^\\s*@end\\w+\\b",
+      "action": { "indent": "indentOutdent" }
+    }
+  ],
   "folding": {
     "markers": {
       "start": "\\{\\{--\\s*#?region\\b",

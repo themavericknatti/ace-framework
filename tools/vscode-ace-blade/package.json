@@ -1,8 +1,8 @@
 {
   "name": "ace-blade",
   "displayName": "Ace Blade — Views",
-  "description": "Colourful syntax highlighting, snippets, and directive support for Ace PHP MVC view templates.",
-  "version": "0.1.0",
+  "description": "Vibrant multi-color syntax highlighting, smart formatter, block matching, live diagnostics, hover docs, folding, snippets, and Vivid themes for Ace PHP MVC view templates.",
+  "version": "0.2.1",
   "publisher": "acex",
   "license": "MIT",
   "repository": {
@@ -14,7 +14,10 @@
   },
   "categories": [
     "Programming Languages",
-    "Snippets"
+    "Formatters",
+    "Linters",
+    "Snippets",
+    "Themes"
   ],
   "keywords": [
     "ace",
@@ -23,9 +26,21 @@
     "blade",
     "template",
     "view",
+    "formatter",
+    "linter",
     "snippets",
-    "syntax"
+    "syntax",
+    "theme"
   ],
+  "activationEvents": [
+    "onLanguage:ace-blade",
+    "onLanguage:php",
+    "onLanguage:html",
+    "onCommand:aceBlade.toggleColors",
+    "onCommand:aceBlade.format",
+    "onCommand:aceBlade.lintViews"
+  ],
+  "main": "./extension.js",
   "contributes": {
     "languages": [
       {
@@ -48,7 +63,8 @@
         "path": "./syntaxes/ace-blade.tmLanguage.json",
         "embeddedLanguages": {
           "source.php": "php",
-          "text.html.basic": "html"
+          "text.html.basic": "html",
+          "text.html.php": "php"
         }
       },
       {
@@ -58,7 +74,19 @@
           "text.html.php",
           "text.html.ace-blade"
         ],
-        "injectionSelector": "L:text.html.php -comment -string, L:text.html.ace-blade -comment -string"
+        "injectionSelector": "L:text.html.php -comment -string -meta.embedded.block.php -source.php, L:text.html.php string.quoted.double.html, L:text.html.php string.quoted.single.html, L:text.html.ace-blade -comment -string -meta.embedded.block.php -source.php, L:text.html.ace-blade string.quoted.double.html, L:text.html.ace-blade string.quoted.single.html"
+      }
+    ],
+    "themes": [
+      {
+        "label": "Ace Vivid Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/ace-vivid-dark-color-theme.json"
+      },
+      {
+        "label": "Ace Vivid Light",
+        "uiTheme": "vs",
+        "path": "./themes/ace-vivid-light-color-theme.json"
       }
     ],
     "snippets": [
@@ -70,6 +98,62 @@
         "language": "php",
         "path": "./snippets/ace.json"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "aceBlade.toggleColors",
+        "title": "Ace Blade: Toggle Colorful Directives"
+      },
+      {
+        "command": "aceBlade.format",
+        "title": "Ace Blade: Format View Template"
+      },
+      {
+        "command": "aceBlade.lintViews",
+        "title": "Ace Blade: Lint Views (php ace view:lint)"
+      }
+    ],
+    "configuration": {
+      "title": "Ace Blade",
+      "properties": {
+        "aceBlade.colorfulDirectives": {
+          "type": "boolean",
+          "default": true,
+          "description": "Apply distinct category-based colors to Ace directives, echoes, comments, and $loop on top of any VS Code color theme."
+        },
+        "aceBlade.highlightMatchingDirectives": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight matching opening, branch, and closing directives when the cursor is on a block directive (e.g. @if / @else / @endif)."
+        },
+        "aceBlade.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show live diagnostics for unbalanced Ace directives, misplaced branches, duplicate @extends, and unclosed echoes/comments."
+        },
+        "aceBlade.formatIndentSize": {
+          "type": "number",
+          "default": 4,
+          "minimum": 2,
+          "maximum": 8,
+          "description": "Number of spaces per indentation level when formatting Ace view templates."
+        },
+        "aceBlade.formatCollapseBlankLines": {
+          "type": "boolean",
+          "default": true,
+          "description": "Collapse 3 or more consecutive blank lines into a single blank line when formatting."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[ace-blade]": {
+        "editor.defaultFormatter": "acex.ace-blade",
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true,
+        "editor.autoClosingBrackets": "always",
+        "editor.bracketPairColorization.enabled": true,
+        "editor.guides.indentation": true
+      }
+    }
   }
 }

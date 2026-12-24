@@ -174,7 +174,7 @@ Blade-like templates compile to plain PHP with a fast, quote-aware compiler:
 
   ```bash
   python tools/vscode-ace-blade/build_vsix.py
-  code --install-extension tools/vscode-ace-blade/ace-blade-0.1.0.vsix
+  code --install-extension tools/vscode-ace-blade/ace-blade-0.2.1.vsix --force
   ```
 
 See [GUIDE.md §11](GUIDE.md#11-views--templates).
