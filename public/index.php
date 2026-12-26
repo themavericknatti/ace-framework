@@ -1,5 +1,8 @@
 <?php
 
+if (!defined('ACE_START_TIME')) {
+    define('ACE_START_TIME', hrtime(true));
+}
 define('ACE_PUBLIC_DIR', __DIR__);
 define('ROOT_DIR', dirname(__DIR__));
 
