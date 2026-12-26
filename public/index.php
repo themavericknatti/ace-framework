@@ -24,18 +24,12 @@ if (!file_exists($envFile) && file_exists($rootDir . '/.env.example')) {
 // Load configurations (supports cached config in production)
 $config = \Ace\Config::load($rootDir);
 
-// Instantiate Application
-$app = new Application($rootDir, $config);
+// Instantiate Application (pass configLoaded: true so Config::load() runs only once)
+$app = new Application($rootDir, $config, true);
 
-// Auto-run migrations only when enabled or in development/testing.
-// Production deployments should run `php ace migrate` during deploy, not on every request.
-$autoMigrate = $_ENV['APP_AUTO_MIGRATE'] ?? getenv('APP_AUTO_MIGRATE');
-if ($autoMigrate === false || $autoMigrate === '') {
-    $appEnv = strtolower((string) ($_ENV['APP_ENV'] ?? getenv('APP_ENV') ?: 'production'));
-    $autoMigrate = in_array($appEnv, ['local', 'development', 'testing'], true);
-} else {
-    $autoMigrate = filter_var($autoMigrate, FILTER_VALIDATE_BOOLEAN);
-}
+// Auto-run migrations only when explicitly enabled via APP_AUTO_MIGRATE=true.
+// Run `php ace migrate` during deploy/development instead of on every HTTP request.
+$autoMigrate = (bool) ($config['auto_migrate'] ?? false);
 
 if ($autoMigrate && $app->db) {
     try {
@@ -49,14 +43,15 @@ if ($autoMigrate && $app->db) {
 $router = $app->router;
 require_once $rootDir . '/routes/web.php';
 
-// Load API routes (auto-prefixed with /api, CORS middleware applied)
-// Protected routes in routes/api.php are wrapped in the ApiKeyMiddleware group.
+// Load API routes (auto-prefixed with /api, CORS + API key middleware applied)
+// Routes can opt out of authentication with ->public().
 $apiRoutesFile = $rootDir . '/routes/api.php';
 if (file_exists($apiRoutesFile)) {
     $router->group('/api', function ($router) use ($apiRoutesFile) {
         require_once $apiRoutesFile;
     }, [
         \Ace\Middlewares\CorsMiddleware::class,
+        \Ace\Middlewares\ApiKeyMiddleware::class,
     ]);
 }
 
