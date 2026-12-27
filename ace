@@ -18,6 +18,23 @@ $command = $args[1] ?? 'help';
 $version = \Ace\Application::VERSION;
 $isJsonMode = in_array('--json', $args, true);
 
+set_exception_handler(static function (\Throwable $e) use ($isJsonMode): void {
+    if ($isJsonMode) {
+        echo json_encode([
+            'ok' => false,
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+            'solution' => \Ace\Ui\ErrorExplainer::explain($e),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+    } else {
+        echo \Ace\Ui\CliUi::error($e->getMessage());
+        echo \Ace\Ui\CliUi::dim('    at ' . $e->getFile() . ':' . $e->getLine()) . "\n";
+        echo \Ace\Ui\ErrorExplainer::formatCli($e) . "\n";
+    }
+    exit(1);
+});
+
 // Boot up basic app variables (load .env before config is resolved)
 \Ace\Config::loadEnv($rootDir . '/.env');
 $config = \Ace\Config::load($rootDir);
@@ -34,7 +51,8 @@ try {
 } catch (\Throwable $e) {
     $bootError = $e;
     if (in_array($command, ['migrate', 'migrate:rollback', 'migrate:status', 'db:seed', 'make:apikey', 'apikey:list', 'apikey:revoke'])) {
-        echo "❌ Database Error: " . $e->getMessage() . "\n\n";
+        echo \Ace\Ui\CliUi::error("Database Error: " . $e->getMessage());
+        echo \Ace\Ui\ErrorExplainer::formatCli($e) . "\n";
         exit(1);
     }
 }
@@ -1373,7 +1391,8 @@ PHP;
             echo str_repeat('=', strlen($summary)) . "\n\n";
             echo \Ace\RouteList::render($routes) . "\n";
         } catch (\Throwable $e) {
-            echo "Error loading routes: " . $e->getMessage() . "\n\n";
+            echo \Ace\Ui\CliUi::error("Error loading routes: " . $e->getMessage());
+            echo \Ace\Ui\ErrorExplainer::formatCli($e) . "\n";
             exit(1);
         }
         break;
