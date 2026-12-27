@@ -640,6 +640,90 @@ PHP;
         }
         break;
 
+    case 'compile':
+        $fresh = in_array('--fresh', $args, true);
+        $asJson = in_array('--json', $args, true);
+        $strict = in_array('--strict', $args, true);
+        $prod = in_array('--prod', $args, true);
+        $wait = in_array('--wait', $args, true);
+        if ($prod) {
+            $fresh = true;
+            $strict = true;
+        }
+        $compiler = new \Ace\FrameworkCompiler($rootDir);
+        $report = $compiler->compile($fresh, true);
+        $hasFailure = $report['error_count'] > 0 || ($strict && $report['warning_count'] > 0);
+
+        if ($asJson) {
+            echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        } else {
+            echo \Ace\FrameworkCompiler::formatCliReport($report) . "\n";
+        }
+
+        if ($hasFailure && $wait && !$asJson) {
+            $lastSig = $report['error_count'] . '|' . $report['warning_count'] . '|' . md5(json_encode($report['issues']));
+            echo "  [Spark] Waiting for you to fix the issue(s) above (checking every 1s, Ctrl+C to cancel)...\n\n";
+            while ($hasFailure) {
+                sleep(1);
+                $report = $compiler->compile(false, true);
+                $hasFailure = $report['error_count'] > 0 || ($strict && $report['warning_count'] > 0);
+                $sig = $report['error_count'] . '|' . $report['warning_count'] . '|' . md5(json_encode($report['issues']));
+                if ($sig !== $lastSig) {
+                    $lastSig = $sig;
+                    echo '[' . date('H:i:s') . "]\n" . \Ace\FrameworkCompiler::formatCliReport($report) . "\n";
+                    if ($hasFailure) {
+                        echo "  [Spark] Still waiting for fixes...\n\n";
+                    } else {
+                        echo "  [Spark] Errors resolved! Recompiled successfully — continuing...\n\n";
+                    }
+                }
+            }
+        } elseif ($hasFailure) {
+            exit(1);
+        }
+
+        if ($prod) {
+            if (method_exists(\Ace\Config::class, 'cache')) {
+                \Ace\Config::cache($rootDir);
+                echo "  [Spark] Cached configuration for production.\n";
+            }
+            $opcache = \Ace\HealthCheck::opcacheStatus();
+            if (!$opcache['recommended_ok']) {
+                echo "  [Spark] Tip: enable opcache.enable=1, opcache.validate_timestamps=0, and opcache.jit=tracing in php.ini.\n";
+            }
+            echo "  [Spark] Tip: run `composer dump-autoload --optimize --classmap-authoritative` during deploy.\n\n";
+        }
+        break;
+
+    case 'compile:watch':
+        $interval = 1;
+        foreach (array_slice($args, 2) as $arg) {
+            if (str_starts_with($arg, '--interval=')) {
+                $interval = max(1, (int) substr($arg, 11));
+            }
+        }
+        $compiler = new \Ace\FrameworkCompiler($rootDir);
+        echo "Watching app/, routes/, config/, and views/ every {$interval}s (Ctrl+C to stop)...\n\n";
+        $lastSignature = '';
+        $hadErrors = false;
+        while (true) {
+            $report = $compiler->compile(false, true);
+            $hasErrors = $report['error_count'] > 0;
+            $sig = $report['error_count'] . '|' . $report['warning_count'] . '|' . md5(json_encode($report['issues']));
+            if ($sig !== $lastSignature) {
+                $lastSignature = $sig;
+                echo '[' . date('H:i:s') . "]\n" . \Ace\FrameworkCompiler::formatCliReport($report) . "\n";
+                if ($hasErrors) {
+                    echo "  [Spark] Waiting for fixes — browser overlay updated.\n\n";
+                } elseif ($hadErrors) {
+                    echo "  [Spark] Fixed! Recompiled cleanly — continuing watch.\n\n";
+                }
+                $hadErrors = $hasErrors;
+            }
+            sleep($interval);
+        }
+        break;
+
     case 'view:lint':
         $paths = [];
         $asJson = false;
@@ -1340,6 +1424,8 @@ PHP;
         echo "  make:seeder <Name>       Generates a boilerplate Seeder class.\n";
         echo "  view:clear               Wipes all cached, compiled view templates.\n";
         echo "  view:lint [path] [--json] Lints view templates for unbalanced directives.\n";
+        echo "  compile [--fresh] [--json] [--strict] [--wait] [--prod] Compiles, checks, and optimizes.\n";
+        echo "  compile:watch [--interval=1] Continuously watches and compiles the framework.\n";
         echo "  config:cache             Caches resolved configuration for production.\n";
         echo "  config:clear             Removes the cached configuration file.\n";
         echo "  cache:clear              Flushes application cache entries.\n";
