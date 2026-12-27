@@ -16,12 +16,16 @@ $args = $argv;
 $command = $args[1] ?? 'help';
 
 $version = \Ace\Application::VERSION;
-echo "\n✨ Ace PHP MVC Framework v{$version} - CLI Command Runner\n";
-echo "=========================================================\n";
+$isJsonMode = in_array('--json', $args, true);
 
 // Boot up basic app variables (load .env before config is resolved)
 \Ace\Config::loadEnv($rootDir . '/.env');
 $config = \Ace\Config::load($rootDir);
+
+if (!$isJsonMode) {
+    $envLabel = (string) ($config['env'] ?? $_ENV['APP_ENV'] ?? 'development');
+    echo \Ace\Ui\CliUi::banner($version, $envLabel);
+}
 
 $app = null;
 $bootError = null;
@@ -1381,57 +1385,34 @@ PHP;
 
 
     case 'help':
-    default:
-        echo "Available Commands:\n";
-        echo "  serve                    Starts the local development server (like artisan serve).\n";
-        echo "  route:list [--method=X] [--path=X] Lists all registered routes (GET includes HEAD).\n";
+    case '--help':
+    case '-h':
+        echo \Ace\Ui\CliUi::renderHelp();
+        break;
 
-        echo "  test                     Runs the PHPUnit test suite.\n";
-        echo "  tinker                   Starts the interactive PHP REPL console.\n";
-        echo "  down [--secret=token]    Puts application into maintenance mode.\n";
-        echo "  up                       Brings application out of maintenance mode.\n";
-        echo "  migrate                  Runs database schemas migrations.\n";
-        echo "  migrate:rollback         Rolls back the last migration batch.\n";
-        echo "  migrate:status           Displays the status of all migrations.\n";
-        echo "  db:seed [--class=Name]   Seeds the database with test records (default: DatabaseSeeder).\n";
-        echo "  make:migration <name>    Generates a boilerplate timestamped migration file.\n";
-        echo "  make:controller <Name>   Generates a boilerplate Controller class.\n";
-        echo "  make:model <Name>        Generates a boilerplate Active Record Model class.\n";
-        echo "  make:service <Name>      Generates a Service class for domain business logic.\n";
-        echo "  make:repository <Name>   Generates a Repository class for data access abstraction.\n";
-        echo "  make:policy <Name>       Generates a Policy class for Gate authorization.\n";
-        echo "  make:request <Name>      Generates a FormRequest class for validated request input.\n";
-        echo "  schema:check [--model=X] Checks live database tables against model schemas.\n";
-        echo "  schema:sync [--model=X]  Creates missing schema tables/columns/indexes.\n";
-        echo "  schema:sql <Model>       Prints CREATE SQL for a model schema (--driver=mysql|sqlite|pgsql).\n";
-        echo "  make:job <Name>          Generates a Background Job class extending Ace\\Job.\n";
-        echo "  make:layout <Name>       Generates a layout template (--framework=tailwind|bootstrap).\n";
-        echo "  make:template <name>     Generates a new visual presentation template directory.\n";
-        echo "  make:apikey <Name>       Generates a secure API key for frontends (React/Next/Nuxt).\n";
-        echo "  apikey:list              Lists all registered API keys.\n";
-        echo "  apikey:revoke <prefix>   Deactivates an API key by prefix.\n";
-        echo "  queue:work               Processes pending jobs (--queue=default --sleep=3 --tries=3).\n";
-        echo "  queue:failed             Lists all permanently failed background jobs.\n";
-        echo "  queue:retry <id|all>     Retries failed jobs back into the active queue.\n";
-        echo "  queue:clear [queue]      Clears pending jobs from the queue.\n";
-        echo "  idempotency:purge        Deletes expired idempotency keys from the database.\n";
-        echo "  schedule:run [--force]   Runs due scheduled tasks defined in routes/console.php.\n";
-        echo "  schedule:list            Lists registered scheduled tasks with their next run time.\n";
-        echo "  make:middleware <Name>   Generates a boilerplate Middleware class.\n";
-        echo "  make:action <Name>       Generates an Action class for single-purpose business logic.\n";
-        echo "  make:event <Name>        Generates an Event class.\n";
-        echo "  make:listener <Name>     Generates an Event Listener class.\n";
-        echo "  make:seeder <Name>       Generates a boilerplate Seeder class.\n";
-        echo "  view:clear               Wipes all cached, compiled view templates.\n";
-        echo "  view:lint [path] [--json] Lints view templates for unbalanced directives.\n";
-        echo "  compile [--fresh] [--json] [--strict] [--wait] [--prod] Compiles, checks, and optimizes.\n";
-        echo "  compile:watch [--interval=1] Continuously watches and compiles the framework.\n";
-        echo "  config:cache             Caches resolved configuration for production.\n";
-        echo "  config:clear             Removes the cached configuration file.\n";
-        echo "  cache:clear              Flushes application cache entries.\n";
-        echo "  health                   Runs environment, storage, and database health checks.\n";
-        echo "  version, -V              Displays the framework version.\n";
-        echo "  help                     Shows this help manual.\n\n";
+    default:
+        $knownCommands = [
+            'serve', 'route:list', 'test', 'tinker', 'down', 'up', 'health', 'version', 'help',
+            'migrate', 'migrate:rollback', 'migrate:status', 'db:seed',
+            'schema:check', 'schema:sync', 'schema:sql',
+            'compile', 'compile:watch', 'view:lint', 'view:clear',
+            'config:cache', 'config:clear', 'cache:clear',
+            'make:migration', 'make:controller', 'make:model', 'make:service', 'make:repository',
+            'make:policy', 'make:request', 'make:job', 'make:layout', 'make:template',
+            'make:apikey', 'make:middleware', 'make:action', 'make:event', 'make:listener', 'make:seeder',
+            'apikey:list', 'apikey:revoke',
+            'queue:work', 'queue:failed', 'queue:retry', 'queue:clear',
+            'idempotency:purge', 'schedule:run', 'schedule:list',
+        ];
+        if ($command !== '' && $command !== 'help') {
+            echo \Ace\Ui\CliUi::error("Unknown command: '{$command}'.");
+            $suggestion = \Ace\Ui\CliUi::suggest($command, $knownCommands);
+            if ($suggestion !== null) {
+                echo \Ace\Ui\CliUi::info("Did you mean: php ace {$suggestion} ?");
+            }
+            echo "\n";
+        }
+        echo \Ace\Ui\CliUi::renderHelp();
         break;
 
     case 'version':
