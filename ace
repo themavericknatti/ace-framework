@@ -686,6 +686,57 @@ PHP;
         }
         break;
 
+    case 'ui:install':
+        if (in_array('--help', array_slice($args, 2), true) || in_array('-h', array_slice($args, 2), true)) {
+            echo "Usage: php ace ui:install [ace|bootstrap|tailwind] [--force]\n";
+            echo "       php ace ui:install --variant=ace|bootstrap|tailwind [--force]\n\n";
+            break;
+        }
+
+        $variant = 'ace';
+        $variantSpecified = false;
+        $force = false;
+        try {
+            foreach (array_slice($args, 2) as $arg) {
+                if ($arg === '--force') {
+                    $force = true;
+                    continue;
+                }
+                if (str_starts_with($arg, '--variant=')) {
+                    if ($variantSpecified) {
+                        throw new \InvalidArgumentException('Choose only one UI component variant.');
+                    }
+                    $variant = substr($arg, strlen('--variant='));
+                    $variantSpecified = true;
+                    continue;
+                }
+                if (str_starts_with($arg, '--') || $variantSpecified) {
+                    throw new \InvalidArgumentException("Unexpected UI component option: {$arg}");
+                }
+                $variant = $arg;
+                $variantSpecified = true;
+            }
+
+            $result = \Ace\Ui\ComponentKit::install($rootDir, $variant, $force);
+            foreach ($result['installed'] as $file) {
+                echo \Ace\Ui\CliUi::ok("Installed {$file}");
+            }
+            foreach ($result['skipped'] as $file) {
+                echo \Ace\Ui\CliUi::warn("Kept existing {$file}");
+            }
+            if ($result['installed'] === [] && $result['skipped'] === []) {
+                echo \Ace\Ui\CliUi::info('No UI component files were installed.');
+            }
+            if ($variant === 'ace') {
+                echo \Ace\Ui\CliUi::info('Load /assets/css/ace-ui.css in your layout to use the Ace-default styles.');
+            }
+            echo "\n";
+        } catch (\Throwable $e) {
+            echo \Ace\Ui\CliUi::error($e->getMessage());
+            exit(1);
+        }
+        break;
+
     case 'compile':
         $fresh = in_array('--fresh', $args, true);
         $asJson = in_array('--json', $args, true);
@@ -1471,6 +1522,7 @@ PHP;
             'migrate', 'migrate:rollback', 'migrate:status', 'db:seed',
             'schema:check', 'schema:sync', 'schema:sql',
             'compile', 'compile:watch', 'view:lint', 'view:clear',
+            'ui:install',
             'config:cache', 'config:clear', 'cache:clear',
             'make:migration', 'make:controller', 'make:model', 'make:service', 'make:repository',
             'make:policy', 'make:request', 'make:job', 'make:layout', 'make:template',
