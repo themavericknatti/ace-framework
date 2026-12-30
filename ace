@@ -16,7 +16,8 @@ $args = $argv;
 $command = $args[1] ?? 'help';
 
 $version = \Ace\Application::VERSION;
-$isJsonMode = in_array('--json', $args, true);
+$isJsonMode = in_array('--json', $args, true)
+    || ($command === 'openapi:export' && in_array('--stdout', $args, true));
 
 set_exception_handler(static function (\Throwable $e) use ($isJsonMode): void {
     if ($isJsonMode) {
@@ -83,6 +84,29 @@ if (!function_exists('ace_schema_models')) {
             $models[] = $class;
         }
         return $models;
+    }
+}
+
+if (!function_exists('ace_load_routes')) {
+    function ace_load_routes(Application $app, string $rootDir): \Ace\Router
+    {
+        $router = $app->router;
+        $webRoutesFile = $rootDir . '/routes/web.php';
+        if (file_exists($webRoutesFile)) {
+            require_once $webRoutesFile;
+        }
+
+        $apiRoutesFile = $rootDir . '/routes/api.php';
+        if (file_exists($apiRoutesFile)) {
+            $router->group('/api', function ($router) use ($apiRoutesFile) {
+                require_once $apiRoutesFile;
+            }, [
+                \Ace\Middlewares\CorsMiddleware::class,
+                \Ace\Middlewares\ApiKeyMiddleware::class,
+            ]);
+        }
+
+        return $router;
     }
 }
 
@@ -1346,22 +1370,7 @@ PHP;
         }
 
         try {
-            $router = $app->router;
-
-            $webRoutesFile = $rootDir . '/routes/web.php';
-            if (file_exists($webRoutesFile)) {
-                require $webRoutesFile;
-            }
-
-            $apiRoutesFile = $rootDir . '/routes/api.php';
-            if (file_exists($apiRoutesFile)) {
-                $router->group('/api', function ($router) use ($apiRoutesFile) {
-                    require $apiRoutesFile;
-                }, [
-                    \Ace\Middlewares\CorsMiddleware::class,
-                    \Ace\Middlewares\ApiKeyMiddleware::class,
-                ]);
-            }
+            $router = ace_load_routes($app, $rootDir);
 
             $methodFilter = null;
             $pathFilter = null;
@@ -1397,6 +1406,53 @@ PHP;
         }
         break;
 
+    case 'openapi:export':
+        if (!$app instanceof \Ace\Application) {
+            echo "Error: Application failed to boot. Fix the boot error above, then retry.\n\n";
+            exit(1);
+        }
+
+        try {
+            $router = ace_load_routes($app, $rootDir);
+            $pathFilter = null;
+            $output = 'storage/openapi.json';
+            $toStdout = false;
+            foreach (array_slice($args, 2) as $arg) {
+                if (str_starts_with($arg, '--output=')) {
+                    $output = substr($arg, strlen('--output='));
+                } elseif (str_starts_with($arg, '--path=')) {
+                    $pathFilter = substr($arg, strlen('--path='));
+                } elseif ($arg === '--stdout') {
+                    $toStdout = true;
+                }
+            }
+
+            $openApiConfig = (array) ($app->config['openapi'] ?? []);
+            $document = (new \Ace\OpenApi($router, (array) ($openApiConfig['info'] ?? [])))->generate($pathFilter);
+            $json = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            if ($toStdout) {
+                echo $json . "\n";
+                break;
+            }
+
+            $isAbsolute = str_starts_with($output, DIRECTORY_SEPARATOR)
+                || preg_match('/^[A-Za-z]:[\\\\\/]/', $output) === 1;
+            $outputPath = $isAbsolute ? $output : $rootDir . '/' . ltrim($output, '/\\');
+            $outputDir = dirname($outputPath);
+            if (!is_dir($outputDir) && !mkdir($outputDir, 0755, true) && !is_dir($outputDir)) {
+                throw new RuntimeException("Unable to create OpenAPI output directory: {$outputDir}");
+            }
+            if (file_put_contents($outputPath, $json . "\n", LOCK_EX) === false) {
+                throw new RuntimeException("Unable to write OpenAPI document: {$outputPath}");
+            }
+
+            echo "OpenAPI 3.1 document written to " . ($isAbsolute ? $outputPath : $output) . "\n\n";
+        } catch (\Throwable $e) {
+            echo \Ace\Ui\CliUi::error('Unable to export OpenAPI document: ' . $e->getMessage());
+            exit(1);
+        }
+        break;
+
     case 'tinker':
         $shell = new \Ace\ConsoleShell($app);
         $shell->start();
@@ -1411,7 +1467,7 @@ PHP;
 
     default:
         $knownCommands = [
-            'serve', 'route:list', 'test', 'tinker', 'down', 'up', 'health', 'version', 'help',
+            'serve', 'route:list', 'openapi:export', 'test', 'tinker', 'down', 'up', 'health', 'version', 'help',
             'migrate', 'migrate:rollback', 'migrate:status', 'db:seed',
             'schema:check', 'schema:sync', 'schema:sql',
             'compile', 'compile:watch', 'view:lint', 'view:clear',
