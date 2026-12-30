@@ -43,6 +43,8 @@
 30. [Database Performance & Fast Queries](#30-database-performance--fast-queries)
 31. [Runtime, Boot & Cache Optimizations](#31-runtime-boot--cache-optimizations)
 32. [Framework Compiler & Dev Speed Tracker](#32-framework-compiler--dev-speed-tracker)
+33. [Built-In Utility Helpers](#33-built-in-utility-helpers)
+34. [HTTP Tests, Route Binding & API Pagination](#34-http-tests-route-binding--api-pagination)
 
 ---
 
@@ -218,11 +220,58 @@ $router->get('/posts/{slug}', [PostController::class, 'show'])
 
 **Router behavior:**
 - Static routes use a direct hash lookup; dynamic routes are indexed by literal prefix before regex matching, keeping dispatch fast as route count grows.
+- Controller and closure reflection metadata is cached after first dispatch to reduce repeated route invocation overhead.
 - Inline constraints (`{id:\d+}`) and `->where('param', 'regex')` restrict parameter matching; optional parameters (`{slug?}`) are also supported with constraints.
 - `HEAD` requests automatically fall back to the matching `GET` route when no explicit `HEAD` route exists.
 - Register an explicit `HEAD` route with `$router->head('/health', $callback)` (takes precedence over the GET fallback).
 - `php ace route:list` lists all registered routes; GET routes display `GET|HEAD` when using the implicit HEAD fallback. Filter with `--method=HEAD`, `--path=/api`, or output JSON with `--json`.
 - Method mismatches return `405` with an `Allow` header; unmatched paths return `404`.
+
+**JSON APIs:**
+- JSON request bodies are available through `$request->getBody()` / `$request->all()` for every HTTP method, including vendor media types such as `application/merge-patch+json`.
+- Use `$request->isJson()` to inspect the request body media type and `$request->expectsJson()` to check whether a JSON response is appropriate.
+- Return a response value to set the status and headers without terminating the request:
+
+```php
+$router->post('/api/v1/articles', function (\Ace\Request $request, \Ace\Response $response) {
+    return $response->jsonResponse(
+        ['data' => $request->all()],
+        201,
+        ['Location' => '/api/v1/articles/42']
+    );
+});
+```
+
+Arrays and `JsonSerializable` route results continue to be encoded as JSON automatically. The existing `$response->json()` helper remains available for immediate output.
+
+**OpenAPI 3.1: route metadata, export, and development docs:**
+- Ace generates an OpenAPI 3.1 JSON document from `/api` routes and explicitly annotated routes, including path constraints, API-key middleware, and common string-based `FormRequest::rules()` without invoking route handlers or request constructors.
+- Add metadata that cannot be inferred with `->openApi([...])`; supported operation fields include `summary`, `description`, `tags`, `operationId`, `parameters`, `requestBody`, `responses`, `security`, `deprecated`, and `externalDocs`.
+
+```php
+$router->post('/api/v1/users', [UserController::class, 'store'])
+    ->openApi([
+        'summary' => 'Create a user',
+        'tags' => ['Users'],
+        'responses' => [
+            '201' => ['description' => 'User created'],
+        ],
+    ]);
+```
+
+- Export the complete document to `storage/openapi.json` with `php ace openapi:export`. Use `--path=/api` to filter routes, `--output=public/openapi.json` to select a file, or `--stdout` to print JSON.
+- The interactive Swagger UI is disabled by default. To enable it in local development only, add `config/openapi.php`:
+
+```php
+<?php
+
+return [
+    'info' => ['title' => 'My API', 'version' => '1.0.0'],
+    'docs' => ['enabled' => true], // /api/docs and /api/docs/openapi.json
+];
+```
+
+The framework refuses to register these browser routes in production even if the option is enabled. Swagger UI assets load from the unpkg CDN when the development docs page is opened.
 
 **URL Generation in Views:**
 ```php
@@ -784,7 +833,14 @@ Views live in `views/` and use a **Blade-like template syntax** compiled to PHP.
 - **Clean scope**: templates only see supplied view data and `$this`; internal renderer variables never leak into `@include` partials.
 - **Safer `@error`**: reads Model validation errors, an `$errors` variable, and the session flash error bag (dot notation supported, e.g. `@error('user.email')`). `old()` supports both `_old_input` and `old` flash bags plus dot notation.
 - **Nested renders**: calling `render()` inside a view (e.g. paginator partials) preserves the outer layout and section state.
-- **Compiled cache**: cache filenames include `View::COMPILER_VERSION`, resolved view paths and compiled paths are cached per request, and `php ace view:clear` stays available.
+- **Compiler extensions**: register app-specific directives on the view instance; callbacks receive the raw argument expression and return PHP code without PHP tags:
+  ```php
+  $app->view->directive('upper', static fn(string $expression): string =>
+      'echo \\Ace\\View::escape(strtoupper(' . $expression . '));'
+  );
+  // Use in a template: @upper($user->name)
+  ```
+- **Compiled cache**: source-content and compiler-directive fingerprints prevent stale output when timestamps are preserved; cache writes use an atomic replacement, compiler-version changes invalidate old artifacts, and `php ace view:clear` clears the cache for deployments.
 - **Directory-independent directives**: raw PHP blocks (`<?php ... ?>`), `@verbatim`, and unknown at-rules (`@media`, `@keyframes`, `@click`) pass through untouched.
 
 ### View Linting (`view:lint`)
@@ -805,13 +861,17 @@ A lightweight extension lives in `tools/vscode-ace-blade/`:
 
 ```bash
 python tools/vscode-ace-blade/build_vsix.py
-code --install-extension tools/vscode-ace-blade/ace-blade-0.1.0.vsix
+code --install-extension tools/vscode-ace-blade/ace-blade-0.2.2.vsix --force
 ```
 
 - Colours Ace directives, `{{ }}` echoes, `{!! !!}` raw echoes, and `{{-- --}}` comments inside existing `views/**/*.php` files (injection grammar) while keeping PHP/HTML highlighting intact.
+- Use **Ace: Open Framework Guide** and **Ace: Open Framework README** from the Command Palette to read bundled documentation offline.
+- Use **Ace: Open View Template** to search and open a `.php` or `.ace` template, or **Ace: Reveal Views Folder** to show the folder in Explorer.
 - Adds a dedicated `ace-blade` language for `.ace` and `.ace.php` files.
 - Ships snippets for sections, loops, components, props, slots, stacks, conditional attributes, validation errors, authorization, forms, and `@dd`.
 - Provides indentation rules between opening/closing block directives.
+
+After installing or updating the VSIX, run **Developer: Reload Window**. Existing `.php` files should remain in PHP language mode; if directive scopes do not appear, use **Developer: Inspect Editor Tokens and Scopes** to check that the extension is enabled and the file is recognized as PHP.
 
 ### Zero-NPM Custom CSS Frameworks (Tailwind & Bootstrap)
 
@@ -1576,6 +1636,73 @@ Always return consistent JSON from API controllers:
 }
 ```
 
+For API errors, Ace can also return an RFC 9457-style Problem Details document.
+`ProblemDetails::render()` returns a normal `JsonResponse`, so it works with
+route/controller return values and retains the standard status/header handling:
+
+```php
+use Ace\ApiException;
+use Ace\ProblemDetails;
+
+$router->get('/api/v1/books/{id}', function (string $id) {
+    $book = findBook($id);
+    if ($book === null) {
+        throw new ApiException(
+            httpStatus: 404,
+            errorCode: 'BOOK_NOT_FOUND',
+            detail: 'The requested book was not found.',
+            meta: ['resource' => 'book'],
+        );
+    }
+
+    return ['data' => $book];
+});
+
+// From a controller action, return a problem response explicitly when needed:
+return ProblemDetails::render(
+    status: 422,
+    code: 'INVALID_INPUT',
+    detail: 'One or more fields are invalid.',
+    errors: ['title' => ['The title field is required.']],
+);
+```
+
+An uncaught `ApiException` is automatically converted to the same
+`application/problem+json` response. The payload includes a request ID in
+`meta.request_id` and the `X-Request-ID` header; `instance` defaults to the
+current request path without its query string. Set `API_PROBLEM_BASE_URL` (or
+`api.problem_base_url` in configuration) to use your own problem type URI base;
+the default is `urn:ace:problems`. Custom response headers can be passed through
+the exception or `ProblemDetails::render()`, except that the framework keeps
+the problem content type and request ID authoritative.
+
+`ApiException` includes factories for common API failures, so handlers can
+throw a clear, consistent error without repeating status codes and titles:
+
+```php
+use Ace\ApiException;
+
+if ($book === null) {
+    throw ApiException::notFound('The requested book was not found.');
+}
+
+if (!$context->hasAbility('books.update')) {
+    throw ApiException::forbidden('BOOK_UPDATE_FORBIDDEN');
+}
+
+throw ApiException::validation([
+    'title' => ['The title field is required.'],
+]);
+
+throw ApiException::rateLimited(30); // Adds a Retry-After: 30 header.
+```
+
+Available factories are `validation()`, `invalidQuery()`, `unauthorized()`,
+`forbidden()`, `notFound()`, `conflict()`, `rateLimited()`, and `badRequest()`.
+They return `ApiException` instances and can be thrown to use Ace's automatic
+Problem Details handling. Pass a custom error code/detail where supported, or
+use the constructor directly for an application-specific status and metadata.
+
 ---
 
 > **AI AGENTS**: When generating code for an Ace Framework project, ALWAYS follow
@@ -2298,6 +2425,15 @@ All features work by default; set any toggle to `false` to disable it. The
 - Every `Application` instance generates/accepts `X-Request-Id` and echoes it
   back on the response (unless `REQUEST_ID_ENABLED=false`). Use `request_id()`
   in controllers/views.
+- `Ace\RequestContext::current()` exposes the per-application context, also
+  available as `$app->requestContext` or through the container. It carries the
+  request ID, trusted client IP, user agent, and optional identity/ability data;
+  your authentication middleware should populate `userId`, `role`, `abilities`,
+  and related fields after validating credentials. Use `hasRole('editor')` with
+  any role name defined by your project, `isGuest()` or `isAuthenticated()` for
+  authentication state, and `hasAbility()` for permission checks. `isAdmin()`
+  remains an optional shortcut for the framework's common admin role names.
+
 - `Logger` is wired to `config/logging.php` automatically: set `LOG_FORMAT=json`
   for newline-delimited JSON logs, `LOG_LEVEL` for minimum severity, or
   `LOG_ENABLED=false` to disable file logging.
@@ -2305,6 +2441,27 @@ All features work by default; set any toggle to `false` to disable it. The
   `exception` include the request ID automatically.
 - 5xx exceptions handled by the framework are logged automatically through
   `Logger::exception()`.
+
+For example, authentication middleware can populate the context after it has
+validated the session or token; controllers and other services can then use
+the same request-scoped identity and permission data:
+
+```php
+use Ace\RequestContext;
+
+$context = RequestContext::current();
+$context->userId = (int) $user['id'];
+$context->role = (string) ($user['role'] ?? 'user');
+$context->abilities = $user['abilities'] ?? [];
+
+if ($context->isAuthenticated() && $context->hasAbility('profile.update')) {
+    // Allow the profile update.
+}
+```
+
+Use your application's role and ability names; a project that does not use
+roles can rely on abilities alone. Leave `userId` unset for an unauthenticated
+request, for which `isGuest()` returns `true`.
 
 ### Health Checks and Config Cache
 
@@ -3067,15 +3224,269 @@ php ace compile:watch --interval=1
 | **Cross-Component** | Verifies `view('...')` / `render('...')` calls match existing templates under `views/` |
 | **Variables & Code Quality** | Detects unused local variables, undefined variables, unreachable code after `return`/`throw`/`break`/`continue`, duplicate array keys, leftover `dd()`/`dump()`/`var_dump()`, and unbounded `::all()` |
 | **Security** | Flags `eval`, `exec`, `shell_exec`, `system`, `passthru`, and `unserialize()` missing `allowed_classes` |
-| **Caching** | Stores results in `storage/framework/compiler_cache.php` and writes `storage/framework/compile_report.json` |
+| **Caching** | Uses content hashes in `storage/framework/compiler_cache.php` and writes `storage/framework/compile_report.json` |
 
-### 3. Browser Dev Overlay & Speed Tracker
+### 3. Browser Dev Overlay & Unified Spark Speed Tracker
 
 Both tools run **only in `local` / `development` / `dev` mode**, are skipped on API/CLI requests, and render inside isolated **Shadow DOM** roots (`:host { all: initial; }`) so they never affect your app's CSS or templates:
 
-- **Compiler Overlay (`Ace\Ui\CompilerOverlay`):** Automatically displays when `storage/framework/compile_report.json` contains errors. Fix the issue with `compile:watch` running and reload to clear it. Press `ESC` or click **Dismiss** to close.
-- **Speed Tracker (`Ace\Ui\SpeedTracker`):** Floating bottom-right badge displaying request time (`ms`), HTTP method, path, peak memory (`MB`), and **Spark**'s mood (`< 100 ms` happy, `100–300 ms` neutral, `300–700 ms` curious, `>= 700 ms` error). **Click Spark** to open the **Page Insights** panel (status code, environment, PHP version, OPcache, cache driver, DB mode, session state, Request ID, and context-aware tips). Disable anytime with:
+- **Compiler Overlay (`Ace\Ui\CompilerOverlay`):** Shows every error/warning with a 3-line focused code excerpt, a direct `Fix:` hint, a **`Copy`** button, and an **`Open in VS Code`** (`vscode://file/...`) link. Development HTML requests incrementally refresh the report against current source contents, so fixed or removed diagnostics disappear on the next page load without `php ace compile --fresh`; incomplete reports ask you to reload the page. When the Speed Tracker is active, the overlay starts hidden and opens when you click the error/warning count badge or **Open full compiler report** in Spark's insights. Press `ESC` or click **Dismiss** to close.
+- **Unified Speed Tracker (`Ace\Ui\SpeedTracker`):** Floating draggable badge displaying request time (`ms`), HTTP method, path, peak memory (`MB`), live `DB: Xq` / `Cache: Xh` badges, compiler error/warning count badge, and **Spark**'s live reactions (pointer eye tracking, micro-blinks, click boop, idle `sleep` mode after 25s, fast-reload streak counter, and late-night greeting). Page Insights also shows the matched route template, middleware stack, and route-resolution, binding, middleware, and handler timings; parameter names are shown without their values.
+  - **Drag** the card to snap it to any corner (persisted in `localStorage`).
+  - **Click Spark** (or press **`Alt+S`**) to open **Page Insights** with request/runtime details, compiler diagnostic messages, source locations, suggested fixes, Copy Req ID, light/dark **Theme** toggle (`prefers-color-scheme` sync), **Mini Mode**, and **Hide Session**. Use **Open full compiler report** for code excerpts and editor links.
+  - Moods: `happy` (`< 100 ms`), `neutral` (`100–300 ms`), `curious` (`300–700 ms`), `error` (`>= 700 ms` or compile errors), `warning` (compile warnings, prioritized over latency), `sleep` (idle), and `celebrate`.
 
 ```env
-SPEED_TRACKER_ENABLED=false
+SPEED_TRACKER_ENABLED=true
+SPEED_TRACKER_SOUND=false   # Optional soft chime when compile errors are fixed
 ```
+
+---
+
+## 33. Built-In Utility Helpers
+
+Ace includes 11 zero-dependency helper classes under the `Ace\` namespace (PHP 8.2–8.5+).
+
+### `Ace\DateTimeHelper`
+
+```php
+use Ace\DateTimeHelper;
+
+$now = DateTimeHelper::now();                        // DateTimeImmutable
+$sql = DateTimeHelper::toSql($now);                  // '2026-12-27 14:30:00'
+DateTimeHelper::format($sql, 'M j, Y');              // 'Dec 27, 2026'
+DateTimeHelper::humanDiff('2026-12-27 10:00');       // '2 hours ago'
+DateTimeHelper::addDays($now, 7);                    // immutable +7 days
+DateTimeHelper::startOfDay($now);                    // 00:00:00
+DateTimeHelper::endOfDay($now);                      // 23:59:59
+DateTimeHelper::diffInDays('2026-12-01', $now);      // 26
+DateTimeHelper::isBetween($now, '2026-12-01', '2026-12-31'); // true
+DateTimeHelper::age('1998-05-12');                   // full years
+DateTimeHelper::isValid('2026-02-30', 'Y-m-d');      // false
+```
+
+### `Ace\Str`
+
+```php
+use Ace\Str;
+
+Str::slug('Hello, World! 2026');          // 'hello-world-2026'
+Str::limit('Long description...', 20);    // truncated with ellipsis
+Str::words('one two three four', 2);      // 'one two…'
+Str::studly('user_profile');              // 'UserProfile'
+Str::camel('user-profile');               // 'userProfile'
+Str::snake('UserProfile');                // 'user_profile'
+Str::mask('abcdef', '*', 2, 2);           // 'ab**ef'
+Str::random(16);                          // cryptographically random hex string
+Str::uuid();                              // UUID v4
+Str::contains('Hello Ace', 'ace', true);  // true
+Str::excerpt('<p>Hello <b>world</b></p>', 50); // 'Hello world'
+```
+
+### `Ace\Arr`
+
+```php
+use Ace\Arr;
+
+$data = ['user' => ['name' => 'Ada']];
+Arr::get($data, 'user.name');             // 'Ada'
+Arr::set($data, 'user.role', 'admin');
+Arr::has($data, 'user.role');             // true
+Arr::forget($data, 'user.role');
+Arr::only($data, ['user']);
+Arr::except($data, ['password']);
+Arr::flatten([1, [2, [3, 4]]]);           // [1, 2, 3, 4]
+Arr::groupBy($orders, 'status');
+Arr::pluck($users, 'email', 'id');
+Arr::first($items); / Arr::last($items); / Arr::wrap($value); / Arr::isAssoc($items);
+```
+
+### `Ace\Number` & `Ace\Money`
+
+```php
+use Ace\Number;
+use Ace\Money;
+
+Number::format(1234.5, 2);                // '1,234.50'
+Number::abbreviate(1_500_000);            // '1.5M'
+Number::fileSize(1024 * 1024);            // '1.00 MB'
+Number::percent(75);                      // '75%'
+Number::ratioPercent(1, 4);               // 25.0
+Number::clamp(120, 0, 100);               // 100
+Number::ordinal(21);                      // '21st'
+
+$price = Money::fromMajor(10.25, 'USD');
+$fee   = Money::fromMinor(250, 'USD');
+$total = $price->add($fee);               // integer minor units (1275)
+echo $total->format();                    // '$12.75'
+echo Money::formatAmount(1500, 'NGN');    // '₦1,500.00'
+```
+
+### `Ace\Url`
+
+```php
+use Ace\Url;
+
+$url = Url::build('https://example.com/search', ['q' => 'ace'], 'top');
+$next = Url::withQuery($url, ['page' => 2]);
+$clean = Url::withoutQuery($next, ['q']);
+Url::isAbsolute($url);                    // true
+Url::isSameHost($url, 'https://example.com/about'); // true
+Url::sanitize('javascript:alert(1)');     // ''
+
+$signed = Url::signed('https://example.com/file?id=1', $secret, 3600);
+Url::verifySigned($signed, $secret);      // true (false if expired/tampered)
+```
+
+### `Ace\Geo` & `Ace\Unit`
+
+```php
+use Ace\Geo;
+use Ace\Unit;
+
+$km = Geo::distance(6.5244, 3.3792, 9.0765, 7.3986, 'km');
+$within = Geo::isWithinRadius(6.5244, 3.3792, 6.53, 3.38, 5, 'km');
+$box = Geo::boundingBox(6.5244, 3.3792, 10.0);
+
+Unit::weight(1, 'kg', 'lb');              // ~2.2046
+Unit::length(1, 'km', 'mi');              // ~0.6214
+Unit::temperature(100, 'C', 'F');         // 212.0
+Unit::duration(3665);                     // '1h 1m 5s'
+```
+
+### `Ace\Export` (CSV & Excel `.xlsx`)
+
+Zero-dependency CSV and Excel (`.xlsx` via built-in `ZipArchive` + OpenXML) export with spreadsheet formula-injection protection enabled by default:
+
+```php
+use Ace\Export;
+
+// CSV
+$csv = Export::toCsv($rows, ['Name', 'Score']);
+Export::toCsvFile('storage/app/results.csv', $rows, ['Name', 'Score']);
+$parsed = Export::fromCsv($csv);
+
+// Excel (.xlsx) — bold header row, native numeric cells
+$xlsx = Export::toXlsx($rows, ['Name', 'Score'], sheetName: 'Results');
+Export::toXlsxFile('storage/app/results.xlsx', $rows, ['Name', 'Score'], sheetName: 'Results');
+```
+
+### `Ace\Retry`
+
+```php
+use Ace\Retry;
+
+$response = Retry::times(
+    attempts: 3,
+    callback: fn(int $attempt) => Http::get('https://api.example.com/data'),
+    sleepMs: 150,
+    exponential: true,
+    when: fn(\Throwable $e, int $attempt) => $e instanceof \RuntimeException
+);
+```
+
+### `Ace\Crypto`
+
+```php
+use Ace\Crypto;
+
+// Authenticated AES-256-GCM encryption (uses APP_KEY when $key is omitted)
+$token = Crypto::encrypt('sensitive data', $key);
+$plain = Crypto::decrypt($token, $key);   // null if tampered or wrong key
+
+$sig = Crypto::hmacSign('payload', $key);
+Crypto::hmacVerify('payload', $sig, $key); // true
+
+$otp = Crypto::otp(6);                    // e.g. '482910'
+$apiToken = Crypto::token(32);            // URL-safe random token
+```
+
+---
+
+## 34. HTTP Tests, Route Binding & API Pagination
+
+Ace includes a few opt-in conveniences that make APIs easier to build and test
+without hiding the normal request pipeline.
+
+### 1. Explicit Route Model Binding
+
+Typed model parameters already support implicit primary-key lookup. For a route
+that uses a slug, UUID, or another lookup key, register an explicit binding:
+
+```php
+use App\Models\Book;
+
+$router->get('/api/books/{book}', fn(Book $book) => $book->toArray())
+    ->bind('book', Book::class, 'slug');
+```
+
+The model class is queried by its primary key when the field is omitted. A
+missing model follows Ace's normal not-found handling, including a JSON error
+response for API/JSON requests. A custom resolver can also return a transformed
+value or a domain object; it receives the raw route value and the current
+`Request`, and returning `null` produces a `404`:
+
+```php
+$router->get('/api/categories/{category}', fn(string $category) => ['category' => $category])
+    ->bind('category', fn(string $slug) => strtolower($slug));
+```
+
+### 2. Consistent API Pagination
+
+API pagination has built-in defaults and can be customized in the optional
+project-owned `config/api.php`. With no explicit page size, `paginate()` reads
+the configured `per_page` and `page` query parameters, uses the default when
+`per_page` is absent/invalid, and clamps requests to the configured maximum:
+
+```php
+// config/api.php
+return [
+    'pagination' => [
+        'default_per_page' => 20,
+        'max_per_page' => 100,
+        'page_parameter' => 'page',
+        'per_page_parameter' => 'per_page',
+    ],
+];
+```
+
+```php
+$books = Book::query()->paginate();       // Reads ?page=2&per_page=30
+$books = Book::query()->paginate(25);     // Explicit page size, still reads the page number
+```
+
+The existing top-level `pagination.max_per_page` setting remains supported for
+backward compatibility; a value in `api.pagination` takes precedence.
+
+### 3. In-Process HTTP Test Client
+
+`$app->test()` sends a request through `Application::run()`, including the
+application and route middleware, without opening a network socket. It restores
+the PHP request superglobals after each call and returns an inspectable response:
+
+```php
+$response = $app->test()->postJson('/api/books?source=test', [
+    'title' => 'A Framework Guide',
+]);
+
+$response->assertStatus(201)
+    ->assertHeader('Content-Type', 'application/json; charset=utf-8')
+    ->assertJsonPath('data.title', 'A Framework Guide');
+
+$body = $response->json();
+```
+
+The client supports `get()`, `head()`, `options()`, `post()`, `put()`,
+`patch()`, and `delete()`, plus JSON variants (`getJson()`, `postJson()`,
+`putJson()`, `patchJson()`, `deleteJson()`, and the `headJson()`/
+`optionsJson()` helpers). Responses expose `status()`, `statusCode()`,
+`headers()`, `header()`, `body()`, `content()`, and fluent assertions for
+status, headers, JSON paths/subsets, and visible text.
+
+### 4. Spark Request Flight Details
+
+On development HTML pages, Spark's Page Insights adds the matched route
+template, middleware names, and phase timings for matching, binding,
+middleware, handler execution, and the full route. It intentionally reports
+parameter names rather than values and does not display request bodies or
+headers; API responses and production pages do not receive the browser widget.

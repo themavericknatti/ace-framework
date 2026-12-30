@@ -14,17 +14,15 @@
 1. **NEVER put business logic in Controllers.** Controllers only orchestrate.
 2. **NEVER put database queries in Controllers or Services.** Only Repositories query the database.
 3. **ALWAYS validate user input** before passing to Services. Use `$this->validate()` or FormRequest classes.
-   **ALWAYS authorize actions** with Policies/Gate (`$this->authorize('update', $post)`, `$this->can(...)`, or FormRequest `authorize()`).
 4. **ALWAYS use the layered flow**: Controller → Service → Repository → Model.
 5. **ALWAYS use proper naming**: `UserController`, `UserService`, `UserRepository`, `StoreUserRequest`, `User` (model).
 
 ## File Locations
 - Controllers:   `app/Controllers/{Name}Controller.php`
-- Models:        `app/Models/{Name}.php` (optional `defineSchema(Blueprint $table)` for schema/casts/validation)
+- Models:        `app/Models/{Name}.php`
 - Services:      `app/Services/{Name}Service.php`
 - Repositories:  `app/Repositories/{Name}Repository.php`
 - FormRequests:  `app/Requests/{Action}{Name}Request.php`
-- Policies:      `app/Policies/{Name}Policy.php`
 - Middleware:    `app/Middlewares/{Name}Middleware.php`
 - Migrations:    `migrations/m_{timestamp}_{description}.php`
 - Views:         `views/{feature}/{action}.php`
@@ -33,11 +31,10 @@
 ## Code Generation Checklist
 When asked to create a feature, generate ALL of these:
 - [ ] Migration (if new table needed)
-- [ ] Model (`app/Models/`) with `defineSchema(\Ace\Schema\Blueprint $table)`
+- [ ] Model (`app/Models/`)
 - [ ] Repository (`app/Repositories/`)
 - [ ] Service (`app/Services/`)
 - [ ] FormRequest(s) (`app/Requests/`)
-- [ ] Policy (`app/Policies/`) when the feature authorizes actions on a model
 - [ ] Controller (`app/Controllers/`)
 - [ ] Routes (`routes/web.php`)
 - [ ] Views (`views/{feature}/`)
@@ -65,7 +62,7 @@ When asked to create a feature, generate ALL of these:
 - Use `@json($data)` for script-safe JSON; `{{ $var }}` escapes safely, use `{!! !!}` or `html('...')` for trusted HTML
 - Use `{{-- comment --}}` for template comments; `@verbatim ... @endverbatim` for raw output
 - Use `php ace view:lint` to check templates for unbalanced directives
-- VS Code: install `tools/vscode-ace-blade/ace-blade-0.2.1.vsix` for multi-color Ace directive highlighting, formatting, live diagnostics, hover docs, snippets, and Vivid themes
+- VS Code: build/install `tools/vscode-ace-blade/ace-blade-0.2.2.vsix` for Ace directive highlighting, bundled docs, and view-file commands
 
 
 ## Validation Syntax
@@ -136,16 +133,14 @@ Rules use pipe-separated strings: `'required|email|max:255|unique:users,email'`
 ## Multi-Gateway Payments & Webhook Idempotency
 - Config: `config/payment.php` (default driver, per-gateway credentials, idempotency settings)
 - Drivers: `paystack`, `flutterwave`, `stripe`, `crypto` (NOWPayments / Coinbase Commerce)
-- Interface: `Ace\Payments\PaymentGatewayInterface` — `getName()`, `isConfigured()`, `initialize()`, `verify()`, `verifyWebhookSignature()`
-- Manager: `Ace\Payments\PaymentManager` — Driver factory, idempotent init/webhook
-- Facade: `Ace\Payment` — Static proxy (`Payment::driver('stripe')`, `Payment::initialize(...)`)
-- Helper: `payment(?string $driver)` returns `PaymentManager` or specific `PaymentGatewayInterface`
-- Idempotent Init: `payment()->idempotentInitialize($key, $email, $amount, $callbackUrl)` — prevents double charges
+- Interface: `Ace\Payments\PaymentGatewayInterface` — unified contract for all gateways
+- Manager: `Ace\Payments\PaymentManager` — driver factory with idempotent init/webhook
+- Facade: `Ace\Payment` — static proxy (`Payment::driver('stripe')`, `Payment::initialize(...)`)
+- Helper: `payment(?string $driver)` returns `PaymentManager` or specific gateway
+- Idempotent Init: `payment()->idempotentInitialize($key, ...)` — prevents double charges
 - Idempotent Webhook: `payment()->idempotentWebhook($eventId, fn() => ...)` — prevents double-crediting
 - Custom Drivers: `payment()->extend('momo', fn() => new MoMoGateway())`
-- Paystack extras: `createTransferRecipient()`, `initiateTransfer()` for bank payouts
-- All gateways forward `Idempotency-Key` headers to upstream APIs (Stripe, Paystack) for native dedup
-- Webhook HMAC verification: Paystack (SHA512), Flutterwave (hash match), Stripe (SHA256+timestamp), Crypto (SHA512/SHA256)
+- All gateways forward `Idempotency-Key` headers to upstream APIs for native dedup
 
 ## For Full Reference
 Read: GUIDE.md (in project root)

@@ -1,38 +1,18 @@
 # Ace Blade — Views (VS Code extension)
 
-Vibrant multi-color syntax highlighting, smart formatting, matching directive highlighting, live diagnostics, hover docs, folding, snippets, and bundled Vivid themes for **Ace PHP MVC** view templates.
+Colourful syntax highlighting and snippets for **Ace PHP MVC** view templates.
 
-## What's new in 0.2.1
+## What it does
 
-- **High-contrast 12-hue color palette** — every directive category now sits far apart on the color wheel with subtle pill accents (magenta control flow, orange loops, royal blue layouts, lime components, emerald auth/security, cyan helpers, hot pink assets, warm gold-bronze `@php`/`@verbatim`, crimson `@dd`/`@dump` badge, sunburst yellow `{{ }}`, vermilion underlined `{!! !!}`, aqua-mint `$loop`).
-- **Complete docs & component intelligence**:
-  - Token-accurate hover docs for all 99 directives, `@empty` (both forms), `{{ }}`, `{!! !!}` / `{{{ }}}`, `{{-- --}}`, `@@`/`@{{`, `$loop`, and every `$loop->*` property.
-  - Component, partial, and layout hover docs: hover `'components/alert'` or `'layouts/main'` inside `@component(...)`, `@include(...)`, `@extends(...)` to see declared `@props`, `@yield` sections, and `@stack` names.
-  - **Go to Definition** (`Ctrl+Click`) on view/component names jumps straight to `views/<name>.php`.
-  - **Signature Help** (`(` / `,`) shows live parameter docs inside directive calls.
-  - **Smart Autocomplete** for `@directives`, `views/` component/layout names (with `@props`), and `$loop->` properties.
-  - Now also activates on `html` buffers containing Ace syntax.
-
-## Color Guide (high-contrast palette)
-
-| Category | Dark / Light | Directives |
-|----------|--------------|------------|
-| Control Flow | Magenta (`#ff55ff` / `#a800b8`) | `@if`, `@elseif`, `@else`, `@endif`, `@unless`, `@isset`, `@empty(...)`, `@switch`, `@case`, `@default` |
-| Loops | Orange (`#ff8a00` / `#c84b00`) | `@foreach`, `@forelse`, `@empty`, `@for`, `@while`, `@break`, `@continue` |
-| Layouts & Sections | Royal Blue (`#4da6ff` / `#0050d8`) | `@extends`, `@layout`, `@section`, `@endsection`, `@yield`, `@stop`, `@show`, `@append`, `@overwrite`, `@push`, `@prepend`, `@stack`, `@once` |
-| Components & Includes | Lime (`#9dff00` / `#387600`) | `@include`, `@includeIf`, `@includeFirst`, `@includeWhen`, `@includeUnless`, `@each`, `@component`, `@slot`, `@props` |
-| Auth & Security | Emerald (`#00e68a` / `#007a47`) | `@auth`, `@guest`, `@can`, `@cannot`, `@canany`, `@env`, `@production`, `@csrf`, `@method`, `@session`, `@error` |
-| Helpers & Attributes | Cyan (`#00e5ff` / `#006e8a`) | `@class`, `@style`, `@json`, `@checked`, `@selected`, `@disabled`, `@readonly`, `@required`, `@url`, `@lang`, `@paginate` |
-| Assets & Templates | Hot Pink (`#ff4d94` / `#c20055`) | `@vite`, `@viteReactRefresh`, `@css`, `@tailwind`, `@bootstrap`, `@bootstrapCss`, `@bootstrapJs`, `@toasts`, `@template`, `@templateAsset`, `@activeTemplate` |
-| PHP & Verbatim | Gold-Bronze pill (`#f0c980` / `#7a4f00`) | `@php`, `@endphp`, `@verbatim`, `@endverbatim` |
-| Debug | Crimson badge (`#ff3355` / `#c40028`) | `@dd`, `@dump` |
-| Escaped Echo | Sunburst Yellow (`#ffe600` / `#946200`) | `{{ ... }}` |
-| Raw Unescaped Echo | Vermilion Red underlined (`#ff5232` / `#d92600`) | `{!! ... !!}`, `{{{ ... }}}` |
-| Loop Metadata | Aqua-Mint italic (`#5efce8` / `#00796b`) | `$loop`, `$loop->*` |
+- **Works automatically in your existing `views/**/*.php` files** — an injection grammar colours Ace directives, `{{ }}` echoes, `{!! !!}` raw echoes, and `{{-- --}}` comments inside regular PHP/HTML files. Your normal PHP highlighting stays intact.
+- **Dedicated `ace-blade` language** for `.ace` and `.ace.php` files.
+- **Snippets** for `@extends`, `@section`, `@foreach`, `@forelse`, `@component`, `@props`, `@push`, `@once`, `@class`, `@error`, `@can`, `@csrf`, forms, and more.
+- **Smart indentation** between block directives and their closing directives.
+- **No runtime dependencies, no telemetry.**
 
 ## Install (local build)
 
-Build the `.vsix` (zero dependencies — Python stdlib only):
+Build the latest `.vsix` next to this README:
 
 ```bash
 python tools/vscode-ace-blade/build_vsix.py
@@ -41,25 +21,54 @@ python tools/vscode-ace-blade/build_vsix.py
 Install it into VS Code:
 
 ```bash
-code --install-extension tools/vscode-ace-blade/ace-blade-0.2.1.vsix --force
+code --install-extension tools/vscode-ace-blade/ace-blade-0.2.2.vsix --force
 ```
 
-Or in VS Code: **Extensions → … → Install from VSIX…** and pick `ace-blade-0.2.1.vsix`.
+Or in VS Code: **Extensions → … → Install from VSIX…** and pick the file.
 
-Reload VS Code and open any `views/**/*.php`, `.ace`, or `.ace.php` file. Optionally switch your theme to **Ace Vivid Dark** or **Ace Vivid Light** via `Ctrl+K Ctrl+T`.
+Then run **Developer: Reload Window** in VS Code. Keep existing `.php` views in PHP language mode; the extension injects Ace highlighting without replacing PHP/HTML support. `.ace` files use the dedicated Ace Blade language automatically.
 
-## Settings
+## Using `.ace` files
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `aceBlade.colorfulDirectives` | `true` | Apply distinct category-based colors on top of any theme |
-| `aceBlade.highlightMatchingDirectives` | `true` | Highlight matching open/branch/close directive groups |
-| `aceBlade.diagnostics` | `true` | Live unbalanced directive & unclosed echo diagnostics |
-| `aceBlade.formatIndentSize` | `4` | Spaces per indentation level when formatting |
-| `aceBlade.formatCollapseBlankLines` | `true` | Collapse 3+ consecutive blank lines into 1 |
+New templates can use the `.ace` extension and get the full `ace-blade` language automatically. Or force a language on any file with **Change Language Mode** (`Ctrl+K M`).
 
-## Commands
+## Snippets
 
-- **Ace Blade: Toggle Colorful Directives**
-- **Ace Blade: Format View Template**
-- **Ace Blade: Lint Views (`php ace view:lint`)**
+Type `@` followed by a directive name in a view:
+
+| Prefix | Inserts |
+|--------|---------|
+| `@extends` | `@extends('layouts/main')` |
+| `@section` | `@section('content') … @endsection` |
+| `@if` / `@ifelse` | `@if(…) … @endif` / `@if … @else … @endif` |
+| `@foreach` / `@forelse` | loops (with `$loop` metadata) |
+| `@component` / `@props` / `@slot` | components and slots |
+| `@push` / `@once` | layout stacks and one-time blocks |
+| `@class` / `@style` | conditional attributes |
+| `@error` / `@can` / `@csrf` / `@form` | validation, authorization, forms |
+| `@dd` | interactive Ace debug dump |
+
+## Keeping views in sync
+
+Pair the extension with the framework linter:
+
+```bash
+php ace view:lint          # checks views/ for unbalanced directives
+php ace view:lint --json   # machine-readable output for CI
+```
+
+## Quick access
+
+Open the Command Palette (`Ctrl+Shift+P`) and choose:
+
+- **Ace: Open Framework Guide** or **Ace: Open Framework README** — opens bundled, offline copies of the framework docs.
+- **Ace: Open View Template** — searches the current workspace's `views/` tree and opens the selected `.php` or `.ace` template.
+- **Ace: Reveal Views Folder** — reveals the workspace's `views/` folder in Explorer.
+
+If directives still look uncolored, run **Developer: Inspect Editor Tokens and Scopes** over a directive. In a PHP view, verify the editor is using PHP and the Ace extension is enabled; then run **Developer: Reload Window** after installing the VSIX.
+
+## Syntax scopes
+
+The grammar uses standard TextMate scopes (`keyword.control.directive.ace`,
+`meta.embedded.ace.echo`, `comment.block.ace`, etc.), so it adapts to any
+VS Code colour theme.

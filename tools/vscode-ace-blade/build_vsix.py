@@ -8,13 +8,13 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = ROOT.parent.parent
 PACKAGE = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
 OUTPUT = ROOT / f"{PACKAGE['name']}-{PACKAGE['version']}.vsix"
 
 CONTENT_TYPES = """<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension=".json" ContentType="application/json"/>
-  <Default Extension=".js" ContentType="application/javascript"/>
   <Default Extension=".md" ContentType="text/markdown"/>
   <Default Extension=".vsixmanifest" ContentType="text/xml"/>
   <Default Extension=".xml" ContentType="text/xml"/>
@@ -55,7 +55,6 @@ MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
 INCLUDE = [
     "package.json",
     "extension.js",
-    "ace-engine.js",
     "language-configuration.json",
     "README.md",
     "CHANGELOG.md",
@@ -63,9 +62,12 @@ INCLUDE = [
     "snippets/ace.json",
     "syntaxes/ace-blade.tmLanguage.json",
     "syntaxes/ace-injection.tmLanguage.json",
-    "themes/ace-vivid-dark-color-theme.json",
-    "themes/ace-vivid-light-color-theme.json",
 ]
+
+DOCUMENTATION = {
+    "docs/GUIDE.md": PROJECT_ROOT / "GUIDE.md",
+    "docs/README.md": PROJECT_ROOT / "README.md",
+}
 
 
 def build() -> Path:
@@ -76,6 +78,10 @@ def build() -> Path:
             source = ROOT / relative
             if not source.is_file():
                 raise FileNotFoundError(f"Missing extension file: {relative}")
+            archive.write(source, f"extension/{relative}")
+        for relative, source in DOCUMENTATION.items():
+            if not source.is_file():
+                raise FileNotFoundError(f"Missing framework documentation: {source}")
             archive.write(source, f"extension/{relative}")
     return OUTPUT
 
