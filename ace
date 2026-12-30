@@ -111,6 +111,26 @@ if (!function_exists('ace_load_routes')) {
 }
 
 switch ($command) {
+    case 'live:install':
+        if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
+            echo "Usage: php ace live:install [--force]\n\nInstall Ace Live request interactions at public/assets/js/ace-live.js. Existing files are preserved unless --force is used.\n\n";
+            break;
+        }
+
+        try {
+            $result = \Ace\Ui\LiveInteractions::install($rootDir, in_array('--force', $args, true));
+            foreach ($result['installed'] as $file) {
+                echo \Ace\Ui\CliUi::ok("Installed {$file}");
+            }
+            foreach ($result['skipped'] as $file) {
+                echo \Ace\Ui\CliUi::warn("Skipped {$file}; use --force to replace it.");
+            }
+        } catch (\Throwable $e) {
+            echo \Ace\Ui\CliUi::error($e->getMessage());
+            exit(1);
+        }
+        break;
+
     case 'migrate':
         echo "🏃 Running migrations...\n";
         try {
