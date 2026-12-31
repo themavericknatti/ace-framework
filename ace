@@ -38,7 +38,9 @@ set_exception_handler(static function (\Throwable $e) use ($isJsonMode): void {
 
 // Boot up basic app variables (load .env before config is resolved)
 \Ace\Config::loadEnv($rootDir . '/.env');
-$config = \Ace\Config::load($rootDir);
+$config = $command === 'inspect'
+    ? ['env' => $_ENV['APP_ENV'] ?? 'development']
+    : \Ace\Config::load($rootDir);
 
 if (!$isJsonMode) {
     $envLabel = (string) ($config['env'] ?? $_ENV['APP_ENV'] ?? 'development');
@@ -47,14 +49,16 @@ if (!$isJsonMode) {
 
 $app = null;
 $bootError = null;
-try {
-    $app = new Application($rootDir, $config);
-} catch (\Throwable $e) {
-    $bootError = $e;
-    if (in_array($command, ['migrate', 'migrate:rollback', 'migrate:status', 'db:seed', 'make:apikey', 'apikey:list', 'apikey:revoke'])) {
-        echo \Ace\Ui\CliUi::error("Database Error: " . $e->getMessage());
-        echo \Ace\Ui\ErrorExplainer::formatCli($e) . "\n";
-        exit(1);
+if ($command !== 'inspect') {
+    try {
+        $app = new Application($rootDir, $config);
+    } catch (\Throwable $e) {
+        $bootError = $e;
+        if (in_array($command, ['migrate', 'migrate:rollback', 'migrate:status', 'db:seed', 'make:apikey', 'apikey:list', 'apikey:revoke'])) {
+            echo \Ace\Ui\CliUi::error("Database Error: " . $e->getMessage());
+            echo \Ace\Ui\ErrorExplainer::formatCli($e) . "\n";
+            exit(1);
+        }
     }
 }
 
@@ -111,6 +115,18 @@ if (!function_exists('ace_load_routes')) {
 }
 
 switch ($command) {
+    case 'inspect':
+        if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
+            echo "Usage: php ace inspect [--json]\n\nAnalyze app/, routes/, config/, and views/ for statically detectable issues. This command does not boot the application or connect to a database. Findings are heuristic where PHP behavior is dynamic.\n\n";
+            break;
+        }
+
+        $report = (new \Ace\Inspector($rootDir))->inspect();
+        echo in_array('--json', $args, true)
+            ? \Ace\Inspector::toJson($report) . "\n"
+            : \Ace\Inspector::format($report);
+        break;
+
     case 'live:install':
         if (in_array('--help', $args, true) || in_array('-h', $args, true)) {
             echo "Usage: php ace live:install [--force]\n\nInstall Ace Live request interactions at public/assets/js/ace-live.js. Existing files are preserved unless --force is used.\n\n";
@@ -1538,7 +1554,7 @@ PHP;
 
     default:
         $knownCommands = [
-            'serve', 'route:list', 'openapi:export', 'test', 'tinker', 'down', 'up', 'health', 'version', 'help',
+            'serve', 'route:list', 'openapi:export', 'inspect', 'test', 'tinker', 'down', 'up', 'health', 'version', 'help',
             'migrate', 'migrate:rollback', 'migrate:status', 'db:seed',
             'schema:check', 'schema:sync', 'schema:sql',
             'compile', 'compile:watch', 'view:lint', 'view:clear',

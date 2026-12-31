@@ -201,6 +201,9 @@ $router->post('/users', [UserController::class, 'store'])->name('users.store');
 $router->put('/users/{id}', [UserController::class, 'update'])->name('users.update');
 $router->delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
 
+// Single-action (invokable) controller
+$router->get('/reports', ReportController::class);
+
 // Middleware on routes
 $router->get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard')
@@ -220,6 +223,7 @@ $router->get('/posts/{slug}', [PostController::class, 'show'])
 ```
 
 **Router behavior:**
+- A controller extending `Ace\Controller` with a public `__invoke()` method can be registered directly by class name for a single-action route; injected request and route parameters work as they do for regular controller actions.
 - Static routes use a direct hash lookup; dynamic routes are indexed by literal prefix before regex matching, keeping dispatch fast as route count grows.
 - Controller and closure reflection metadata is cached after first dispatch to reduce repeated route invocation overhead.
 - Inline constraints (`{id:\d+}`) and `->where('param', 'regex')` restrict parameter matching; optional parameters (`{slug?}`) are also supported with constraints.
@@ -281,6 +285,15 @@ route('users.index')             // → /users
 asset('css/style.css')           // → /assets/css/style.css
 url('/custom/path')              // → http://domain.com/custom/path
 ```
+
+For project CSS and JavaScript, put files under `public/assets/` and use `asset()` in the layout:
+
+```php
+<link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<script src="<?= e(asset('js/app.js')) ?>" defer></script>
+```
+
+`asset()` creates a same-origin URL and automatically keeps the app's mounted subdirectory (for example, `/ace/assets/css/app.css` in an XAMPP subfolder). It does not hard-code `APP_URL`, so changing domains, switching between HTTP and HTTPS, or using a local hostname does not leave asset links pointing at a different host. `APP_URL` remains useful for absolute canonical URLs via `url()`. For Apache/XAMPP, configure the site to serve the project's `public/` directory, or ensure the public front controller and rewrite rules are reachable; URL generation cannot work around a server-level `403` or a missing file.
 
 ---
 
@@ -900,7 +913,7 @@ The component names and public props are the same in each preset, so views can u
 
 Supported button variants are `primary`, `secondary`, `success`, `danger`, `outline`, and `ghost`; sizes are `sm`, `md`, and `lg`. Badge tones are `info`, `success`, `warning`, `danger`, and `neutral`. Inputs and textareas accept `name`, `label`, `value`, `placeholder`, `help`, `error`, `required`, `id`, and `class`; errors are escaped and shown next to the field. Cards accept `title` and `subtitle` props plus optional `header` and `footer` named slots. Components escape text and attribute values; their slots use Ace's normal slot behavior.
 
-The `ace` preset copies `public/assets/css/ace-ui.css`; add `<link rel="stylesheet" href="/assets/css/ace-ui.css">` to the page layout to activate it. Its signature deep-teal, citrus-lime, and warm-coral palette is deliberately distinct from the Bootstrap and Tailwind defaults. Gradient buttons, lifted cards, a jewel-toned navbar, animated hover/press states, and clear keyboard-focus rings give the components a polished identity; transitions are disabled or simplified when the visitor requests reduced motion. Fields use fluid widths, and navbar/footer content wraps on narrower screens. Bootstrap and Tailwind variants only provide component markup/classes and do not create or download a stylesheet: load the framework in the layout with `@css` (configured by `CSS_FRAMEWORK`), `@css('tailwind')`, or `@css('bootstrap')`; `@tailwind` and `@bootstrap` are also available. The Ace kit provides fluid/wrapping layouts rather than a collapsible hamburger menu or a complete page grid, so add your own responsive layout where needed. Tailwind classes can be extended with responsive utilities through each component's `class` prop.
+The `ace` preset copies `public/assets/css/ace-ui.css`; add `<link rel="stylesheet" href="<?= e(asset('css/ace-ui.css')) ?>">` to the page layout to activate it. Its signature deep-teal, citrus-lime, and warm-coral palette is deliberately distinct from the Bootstrap and Tailwind defaults. Gradient buttons, lifted cards, a jewel-toned navbar, animated hover/press states, and clear keyboard-focus rings give the components a polished identity; transitions are disabled or simplified when the visitor requests reduced motion. Fields use fluid widths, and navbar/footer content wraps on narrower screens. Bootstrap and Tailwind variants only provide component markup/classes and do not create or download a stylesheet: load the framework in the layout with `@css` (configured by `CSS_FRAMEWORK`), `@css('tailwind')`, or `@css('bootstrap')`; `@tailwind` and `@bootstrap` are also available. The Ace kit provides fluid/wrapping layouts rather than a collapsible hamburger menu or a complete page grid, so add your own responsive layout where needed. Tailwind classes can be extended with responsive utilities through each component's `class` prop.
 
 ### View Linting (`view:lint`)
 
@@ -1164,6 +1177,37 @@ $users = User::query()->paginate(15);
 return JsonResource::collectionResponse($users);
 ```
 
+`JsonResource::toArray(Request $request)` defines the representation. `resolve()` returns the usual `data` envelope; `resolveData()` returns only the transformed fields. Resources also support `toJson()`, `jsonSerialize()`, read-only property forwarding to the wrapped model, and nested resources, collections, and dates.
+
+Conditional fields are omitted when their condition is not met, rather than serialized as `null`. `whenLoaded()` only reads relations already loaded on an Ace model, so it will not trigger lazy-loading queries:
+
+```php
+public function toArray(Request $request): array
+{
+    return [
+        'id' => $this->id,
+        'name' => $this->whenHas('name'),
+        'email' => $this->when($request->get('include_email', false), fn() => $this->email),
+        'posts' => $this->whenLoaded('posts', fn($posts) => PostResource::collection($posts)),
+        'posts_count' => $this->whenCounted('posts'),
+        'votes_sum' => $this->whenAggregated('votes', 'amount', 'sum'),
+        $this->mergeWhen($request->get('include_internal', false), fn() => ['internal_note' => $this->internal_note]),
+    ];
+}
+```
+
+`when()` accepts an optional fallback; `whenHas()` and `whenLoaded()` can transform their present value with a callback. `whenNotNull()`, `whenCounted()`, and `whenAggregated()` provide common conditional cases. Use `merge()` or `mergeWhen()` to insert multiple top-level fields together.
+
+The legacy `UserResource::collection($users)` continues to return an array. For fluent collection metadata or paginator envelopes, use `resourceCollection()` (or its `collect()` alias):
+
+```php
+return UserResource::resourceCollection($users)
+    ->additional(['meta' => ['source' => 'admin']])
+    ->toResponse($request);
+```
+
+Resource collections accept arrays, `Ace\Collection`, any iterable, and `Paginator`; paginator collections automatically include `meta` and `links`. Use `additional([...])` on an individual resource or collection to add top-level response data.
+
 Every API/JSON error (including 404/405/429/validation errors) uses the same JSON envelope:
 `{ success: false, status: "error", message, code, errors?, errorId?, request_id? }`.
 
@@ -1289,6 +1333,7 @@ php ace migrate:status       # Show migration status
 | `php ace serve` | Start development server |
 | `php ace test` | Run PHPUnit test suite |
 | `php ace route:list [--method=X] [--path=X] [--json]` | List registered routes (GET routes include implicit HEAD) |
+| `php ace inspect [--json]` | Statically inspect application source for likely issues and architecture suggestions |
 | `php ace make:controller <Name>` | Generate Controller |
 | `php ace make:model <Name>` | Generate Model |
 | `php ace make:service <Name>` | Generate Service |
@@ -1322,6 +1367,8 @@ php ace migrate:status       # Show migration status
 | `php ace health` | Run environment, storage, and database health checks |
 | `php ace down` | Enable maintenance mode |
 | `php ace up` | Disable maintenance mode |
+
+`php ace inspect` is a read-only source scan. It reports likely unused controllers/actions and named routes, missing controller actions and views, unresolved model relationship targets, import-based dependency cycles, query calls inside loops, exact duplicate method bodies, unreferenced services/configuration files, and large/query-heavy controllers. Use `--json` for a machine-readable report. Because PHP supports dynamic registration and resolution, usage and architecture findings are heuristics; query performance findings are static risk signals, not measured timings.
 
 ---
 
@@ -1762,6 +1809,28 @@ Available factories are `validation()`, `invalidQuery()`, `unauthorized()`,
 They return `ApiException` instances and can be thrown to use Ace's automatic
 Problem Details handling. Pass a custom error code/detail where supported, or
 use the constructor directly for an application-specific status and metadata.
+
+For a concise HTTP error in either a web route or an API route, use the global
+`abort()` helper. It throws immediately; Ace's exception handler sets the HTTP
+status and renders its normal HTML error page for browser requests or JSON for
+API requests. The optional third argument supplies response headers:
+
+```php
+$router->get('/books/{id}', function (string $id) {
+    $book = findBook($id);
+    if ($book === null) {
+        abort(404, 'The requested book was not found.');
+    }
+
+    return view('books/show', ['book' => $book]);
+});
+
+abort(429, 'Please try again later.', ['Retry-After' => 30]);
+```
+
+The status must be between `400` and `599`; if no message is supplied, Ace
+uses the standard reason phrase where available. Use `ApiException` instead
+when you need a custom Problem Details code, title, errors, or metadata.
 
 ---
 
